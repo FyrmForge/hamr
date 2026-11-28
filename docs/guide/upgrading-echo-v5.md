@@ -251,7 +251,8 @@ its name, but the function type underneath now takes `*echo.Context`.
   long-poll endpoint waits for the handler to finish. Register an explicit
   `HEAD` route for those endpoints.
 - **HEAD with gzip**: a HEAD response carries identity headers (no
-  `Content-Encoding: gzip`), unlike the gzipped GET.
+  `Content-Encoding: gzip`), unlike the gzipped GET. Exception: the 404 error
+  page on HEAD carries the same gzip headers as GET (harmless).
 - **Response status under gzip**: read it in middleware with
   `hamrmw.ResponseStatus(c, err)` rather than `c.Response()` (the gzip
   writer defers `WriteHeader`); the scaffold `logging.go` does.
