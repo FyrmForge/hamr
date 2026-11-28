@@ -9,6 +9,59 @@ the TL;DR on top of it.
 
 ## [Unreleased]
 
+### Security
+
+- **echo v4.16.2 -> v4.16.6.** Fixes GO-2026-6875 (Echo's reverse proxy
+  forwarded an attacker-supplied `X-Real-IP`) and GO-2026-6872 (rate-limit
+  bypass via spoofed `X-Forwarded-For`), plus open-redirect, proxy dot-segment
+  and `Static` prefix fixes. hamr already always sets an explicit `IPExtractor`
+  (`pkg/server`), so no config change is needed; apps that use Echo's own
+  proxy/redirect middleware or `Static` directly get the fixes on upgrade.
+- **golang.org/x/net v0.61.0 -> v0.63.0** (indirect) fixes two `html` parser
+  vulnerabilities. Moved with it: x/crypto v0.58.0 -> v0.59.0, x/sync v0.24.0
+  -> v0.25.0, x/term v0.47.0 -> v0.48.0, x/text v0.43.0 -> v0.44.0, x/sys
+  v0.49.0 -> v0.50.0.
+
+### Changed
+
+- **templ v0.3.1100 -> v0.3.1118.** Scaffolds pin it via
+  `generator.TemplVersion` (`internal/cli/generator/project.go`), so new
+  projects get v0.3.1118 in `go.mod`; existing projects must bump the `templ`
+  CLI and module together (`make install` for the CLI). hamr itself has no
+  `.templ` files, so nothing needed regenerating.
+
+- **aws-sdk-go-v2 v1.47.4 -> v1.48.2** (with `credentials` v1.20.11 ->
+  v1.21.5, `service/s3` v1.114.5 -> v1.116.2, `smithy-go` v1.28.6 ->
+  v1.28.11 and the internal aws modules). Affects `pkg/storage` S3 storage
+  only; no API changes.
+
+- **charmbracelet/x/ansi v0.11.9 -> v0.12.0.** Used by the `hamr dev` TUI
+  (`internal/devserver/tui`) for ANSI-aware truncate/cut in the modal overlay; no code
+  changes needed.
+
+- **pgx v5.11.0 -> v5.13.0** (with puddle v2.2.2 -> v2.2.3). Fixes a panic in
+  `Rows.Values` on malformed server responses (GHSA-w9rp-vfrh-q8vv). Client
+  TLS certs from `sslcert`/`sslkey` are now reloaded per handshake, and a
+  connection closed mid-response is no longer marked safe to retry.
+
+- **testcontainers-go and `modules/postgres` v0.44.0 -> v0.45.0** (plus
+  docker/moby client modules). Test-only (`pkg/db` and `pkg/flags` integration tests);
+  nothing ships to apps.
+
+- **modernc.org/sqlite v1.61.0 -> v1.63.0** (libc v1.79.0 -> v1.80.1, which
+  must match sqlite's own pin). Affects `pkg/sqlite` and SQLite-backed apps.
+  Behaviour changes upstream: connections open with `SQLITE_OPEN_NOMUTEX`
+  (faster row scans), a zero-length BLOB now scans as an empty `[]byte`
+  instead of nil (no longer reads like NULL), and prepared statements are no
+  longer re-planned on every execution.
+
+- **Remaining indirect modules bumped** (`go get -u`, no major path or `go`
+  directive change): colorprofile, go-runewidth, pflag, lib/pq, puddle,
+  oauth2, x/time, yaml.v3 fork and a few others. `modernc.org/libc` and
+  `memory` are deliberately held at the versions modernc.org/sqlite pins
+  (v1.80.1, v1.12.1): sqlite requires an exact libc match. `ysmood/fetchup`
+  stays at v0.2.3: v0.5.x breaks go-rod v0.116.2.
+
 ## [0.48.0] - 2026-11-25
 
 ### Breaking changes

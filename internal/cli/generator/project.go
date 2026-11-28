@@ -16,7 +16,7 @@ import (
 // TemplVersion is the templ release scaffolded projects pin in go.mod. The
 // templ CLI and runtime must match exactly; keep it equal to hamr's own go.mod
 // (enforced by TestTemplVersionMatchesGoMod).
-const TemplVersion = "v0.3.1100"
+const TemplVersion = "v0.3.1118"
 
 // TemplVersion exposes the pin to templates.
 func (ProjectConfig) TemplVersion() string { return TemplVersion }
