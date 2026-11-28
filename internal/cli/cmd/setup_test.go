@@ -267,7 +267,7 @@ func TestSetupForm_DrivenHeadlessly(t *testing.T) {
 	// started reading, so no keypress can be swallowed.
 	out := &syncBuf{}
 	in, w := io.Pipe()
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	form := newSetupForm(t.TempDir(), c)
 	form.SubmitCmd = tea.Quit
 	form.CancelCmd = tea.Interrupt
