@@ -11,10 +11,19 @@ steps (1 to 3) cover most of the diff.
 ### 1. Bump dependencies
 
 ```sh
-go get github.com/FyrmForge/hamr@latest
+go get github.com/FyrmForge/hamr@v0.49.0
 go get github.com/labstack/echo/v5@v5.4.7
 go mod edit -droprequire github.com/labstack/echo/v4
 ```
+
+Pin the version: the module proxy also lists old `v1.6.x` tags, and the
+`retract [v1.0.0, v1.6.3]` in hamr's `go.mod` only takes effect when the highest
+version carries it, so `@latest` can resolve to a retracted tag.
+
+hamr's `go.mod` also moves `templ` to v0.3.1118: after the bump run
+`templ generate` (`go tool templ` / your Makefile target) so generated files
+match. Indirect bumps (for example `pflag`) can change CLI help output, so
+regenerate golden files of any CLI tests.
 
 Run `go mod tidy` only after step 2: while your code still imports
 `echo/v4`, tidy adds it straight back. After step 2, `echo/v4` must be gone
@@ -89,6 +98,23 @@ echo.NewHTTPError(http.StatusBadRequest, err.Error())
 type-assert them. Read a status with `echo.StatusCode(err)` (it uses
 `errors.As`) and a message with `errors.As(err, &he)` when you need it.
 
+Runtime trap (compiles, fails at request time): an error mapper that
+type-asserts `*echo.HTTPError` no longer matches router 404/405, because
+`echo.ErrNotFound` and `echo.ErrMethodNotAllowed` are not `*echo.HTTPError`,
+so they fall through to your 500 branch.
+
+```go
+// before
+if he, ok := err.(*echo.HTTPError); ok { code = he.Code } else { code = 500 }
+// after
+code := echo.StatusCode(err) // 404/405 from the router, 0 if err has no status
+if code == 0 { code = http.StatusInternalServerError }
+```
+
+`NewHTTPError(code, "")` leaves `he.Message` empty (v4 filled in the status
+text). Code that reads `he.Message` must fall back to
+`http.StatusText(he.Code)` when it is `""`.
+
 ### 6. `c.Response()` is an `http.ResponseWriter`
 
 ```go
@@ -100,7 +126,15 @@ status := hamrmw.ResponseStatus(c, err) // status that was or will be sent (gzip
 http.MaxBytesReader(c.Response(), r.Body, n)    // pass the writer itself, no .Writer
 ```
 
-`c.Response().Header()`, `Write`, `Flush` and `WriteHeader` work as before.
+`c.Response().Header()`, `Write` and `WriteHeader` work as before. The rest
+changes because `c.Response()` is a plain `http.ResponseWriter`:
+
+| v4 | v5 |
+| --- | --- |
+| `c.Response().Flush()` | `http.NewResponseController(c.Response()).Flush()` (finds the flusher through gzip and other wrappers) |
+| `c.Response().Committed` | `hamrmw.ResponseCommitted(c)`; `echo.UnwrapResponse(...).Committed` under-reports under gzip and HEAD |
+| `c.Response().Before(fn)` | `resp, _ := echo.UnwrapResponse(c.Response()); resp.Before(fn)` (`After` likewise) |
+| `c.Response().Writer = rec` | `c.SetResponse(rec)`; the recorder must implement `Unwrap() http.ResponseWriter` so `Flush`/`Hijack` still reach the real writer. Read the status with `hamrmw.ResponseStatus(c, err)`, not from `rec` |
 
 Middleware that reads the status after `next(c)` (logging, metrics) must
 use hamr's `ResponseStatus` (`hamrmw "github.com/FyrmForge/hamr/pkg/middleware"`),
@@ -172,6 +206,10 @@ Verified against Echo v5.4.7; the compiler points at each one.
 
 | v4 | v5 |
 | --- | --- |
+| `c.ParamNames()` | `c.PathValues()` (a `[]PathValue{Name, Value}`) |
+| `he.SetInternal(err)` / `he.Internal` | `he = he.Wrap(err)` (returns a new error); read it back with `errors.As` / `errors.Unwrap` |
+| `he.Message` as `any` (type assertion) | plain `string`, no assertion |
+| `e.Server` (`*http.Server`) | `server.WithHTTPServer(func(*http.Server))` |
 | `c.Error(err)` | `c.Echo().HTTPErrorHandler(c, err)`, or just `return err` |
 | `c.FormParams()` | `c.FormValues()` (same `url.Values`, now returns `(url.Values, error)`) |
 | `c.Handler()` / `c.SetHandler(h)` | gone; use `c.Path()` / `c.RouteInfo()` to inspect the route |
@@ -190,7 +228,9 @@ go build ./... && go vet ./... && go test ./...   # or: make ai
 ```
 
 Refresh the AI files the app carries; they still describe echo v4 and go
-stale otherwise. `hamr add skill <claude|codex|opencode> --force` rewrites the
+stale otherwise. That includes the app's own `AGENTS.md` / `CLAUDE.md` and
+any docs with code examples: run the same `perl` rewrites (steps 2 and 3) over
+them. `hamr add skill <claude|codex|opencode> --force` rewrites the
 installed skills. `docs/llms.txt` and `docs/llms-full.txt` are copied once at
 scaffold time and have no regenerate command: copy `llmsdocs/llms.txt` and
 `llmsdocs/llms-full.txt` from the hamr repo (at the version you upgraded to)
@@ -199,6 +239,9 @@ over them, or use `hamr ai upgrade` to see what changed.
 Testing against an unreleased hamr: `go mod edit -replace
 github.com/FyrmForge/hamr=/path/to/hamr`, and remove it again
 (`go mod edit -dropreplace github.com/FyrmForge/hamr`) before committing.
+
+`hamr vendor idiomorph@0.8.0` writes under `[static].dir` from `hamr.toml`
+(deps already in `hamr.vendor.json` keep their recorded `out` path).
 
 Check by hand: login and a CSRF-protected form post, a rate-limited route,
 an unknown URL (error page), and `curl -I` on a page.
@@ -249,7 +292,10 @@ its name, but the function type underneath now takes `*echo.Context`.
 - **HEAD on streaming handlers**: the router answers HEAD by running the GET
   handler, and `Flush` is a no-op for HEAD, so a HEAD request to an SSE or
   long-poll endpoint waits for the handler to finish. Register an explicit
-  `HEAD` route for those endpoints.
+  `HEAD` route for those endpoints. Because HEAD writes are discarded, a
+  stream loop that only stops on a failed write never ends after the client
+  leaves: also stop when the request context is done (`ctx.Err() != nil`,
+  not only `context.Canceled`, which a `WithTimeout` deadline masks).
 - **HEAD with gzip**: a HEAD response carries identity headers (no
   `Content-Encoding: gzip`), unlike the gzipped GET. Exception: the 404 error
   page on HEAD carries the same gzip headers as GET (harmless).

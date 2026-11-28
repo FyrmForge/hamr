@@ -48,7 +48,9 @@ the TL;DR on top of it.
 
 ### Migration guide (echo v5)
 
-1. `go get github.com/FyrmForge/hamr@latest github.com/labstack/echo/v5@v5.4.7`,
+1. (templ moves to v0.3.1118: regenerate; indirect bumps such as pflag can
+   change CLI help goldens.) `go get github.com/FyrmForge/hamr@v0.49.0 github.com/labstack/echo/v5@v5.4.7`
+   (pin it: `@latest` can pick a retracted `v1.6.x` tag),
    `go mod edit -droprequire github.com/labstack/echo/v4` (no `go mod tidy`
    yet: it would re-add echo/v4 until the imports are rewritten).
 2. Imports: `perl -pi -e 's#labstack/echo/v4#labstack/echo/v5#g'` over `*.go`,
@@ -62,9 +64,16 @@ the TL;DR on top of it.
 5. `echo.NewHTTPError(404)` → `echo.NewHTTPError(404, "")`; messages must be
    strings (`err.Error()`); `HTTPError.Internal` is gone (`Wrap`/`Unwrap`);
    read statuses with `echo.StatusCode(err)`, not a `*echo.HTTPError`
-   assertion.
+   assertion. Runtime trap: error mappers that assert `*echo.HTTPError` turn
+   router 404/405 into 500 (`echo.ErrNotFound` is not an `*HTTPError`). An
+   empty `he.Message` means the status text: fall back to
+   `http.StatusText(he.Code)`.
 6. `c.Response().Status/.Committed/.Writer` → `echo.UnwrapResponse(c.Response())`
-   for the writer; `http.MaxBytesReader` takes `c.Response()` directly. A
+   for the writer (also `Before`/`After`); `.Committed` →
+   `hamrmw.ResponseCommitted(c)`; `Flush()` →
+   `http.NewResponseController(c.Response()).Flush()`; `.Writer = rec` →
+   `c.SetResponse(rec)` (the recorder needs `Unwrap() http.ResponseWriter`);
+   `http.MaxBytesReader` takes `c.Response()` directly. A
    logging middleware that read `c.Response().Status` after `next(c)` becomes
    `status := hamrmw.ResponseStatus(c, err)`
    (`hamrmw "github.com/FyrmForge/hamr/pkg/middleware"`); do not use
@@ -87,7 +96,9 @@ the TL;DR on top of it.
     a clear message, new server timeouts (`server.WithHTTPServer` to tune).
 11. Verify: `make ai`, or `go build ./... && go vet ./... && go test ./...`,
     then try a login, a CSRF form post, an unknown URL and `curl -I /`.
-12. Refresh the AI files your app carries (they still describe echo v4):
+12. Refresh the AI files your app carries (they still describe echo v4),
+    including its own `AGENTS.md`/`CLAUDE.md` and docs code examples (same
+    perl rewrites):
     `hamr add skill <claude|codex|opencode> --force`; copy `llmsdocs/llms.txt`
     and `llms-full.txt` from the hamr repo over `docs/llms*.txt` (no
     regenerate command exists; `hamr ai upgrade` shows the diff).
@@ -230,6 +241,9 @@ the TL;DR on top of it.
 
 ### Fixed
 
+- **`hamr vendor` honours `[static].dir`.** New deps were always written to
+  `frontend/static/js/`; they now go under the `hamr.toml` `[static].dir`
+  (deps already in `hamr.vendor.json` keep their recorded path).
 - **HEAD status in group and route middleware.** Echo v5's HEAD handling
   buffers `WriteHeader` inside the group/route chain, so group- and
   route-level middleware (scaffold `Logging`, `Audit`) saw 200 for HEAD of a
