@@ -126,6 +126,21 @@ func presets() []preset {
 				StorageBackend:   "local",
 			},
 		},
+		{
+			name: "gorm-sqlite",
+			cfg: &generator.ProjectConfig{
+				Name:             "gormsqlitetest",
+				Module:           "github.com/test/gormsqlitetest",
+				CSS:              "plain",
+				Database:         "sqlite",
+				DBConnector:      "gorm",
+				MigrateAtStartup: true,
+				GoVersion:        goVer,
+				IncludeAuth:      true,
+				AuthWithTables:   true,
+				IncludeFlags:     true,
+			},
+		},
 	}
 }
 
@@ -434,15 +449,20 @@ func (h *harness) runGormActiveRoundTrip() {
 	testFile := filepath.Join(h.dir, "internal", "repo", pkg, "active_roundtrip_test.go")
 	require.NoError(h.t, os.WriteFile(testFile, []byte(src), 0o644))
 
-	env, err := os.ReadFile(filepath.Join(h.dir, ".env"))
-	require.NoError(h.t, err)
 	var dsn string
-	for _, line := range strings.Split(string(env), "\n") {
-		if v, ok := strings.CutPrefix(line, "DATABASE_URL="); ok {
-			dsn = strings.TrimSpace(v)
+	if h.cfg.Database == "sqlite" {
+		// sqlite scaffolds have no DATABASE_URL; use a throwaway file.
+		dsn = filepath.Join(h.t.TempDir(), "roundtrip.db")
+	} else {
+		env, err := os.ReadFile(filepath.Join(h.dir, ".env"))
+		require.NoError(h.t, err)
+		for _, line := range strings.Split(string(env), "\n") {
+			if v, ok := strings.CutPrefix(line, "DATABASE_URL="); ok {
+				dsn = strings.TrimSpace(v)
+			}
 		}
+		require.NotEmpty(h.t, dsn, "DATABASE_URL missing from .env")
 	}
-	require.NotEmpty(h.t, dsn, "DATABASE_URL missing from .env")
 
 	cmd := exec.Command("go", "test", "-v", "-count=1", "-run", "TestUserActiveFalseRoundTrips", "./internal/repo/"+pkg+"/")
 	cmd.Dir = h.dir

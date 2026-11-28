@@ -18,7 +18,7 @@ Examples:
   hamr vendor                          # vendor all deps at default/locked versions
   hamr vendor htmx                     # vendor only htmx
   hamr vendor htmx@2.0.11              # vendor htmx at pinned version
-  hamr vendor --update                 # re-vendor all at latest
+  hamr vendor --update                 # re-vendor all at the default versions built into this hamr
   hamr vendor --verify                 # check checksums
   hamr vendor --url <url> --out <path> # custom dep`,
 	Args: cobra.MaximumNArgs(1),
@@ -67,7 +67,7 @@ Examples:
 }
 
 func init() {
-	vendorCmd.Flags().Bool("update", false, "re-download all dependencies at latest versions")
+	vendorCmd.Flags().Bool("update", false, "re-download all dependencies at the default versions built into this hamr")
 	vendorCmd.Flags().Bool("verify", false, "verify checksums of vendored files")
 	vendorCmd.Flags().String("url", "", "custom URL to download")
 	vendorCmd.Flags().String("out", "", "output path for custom URL (relative to project root)")

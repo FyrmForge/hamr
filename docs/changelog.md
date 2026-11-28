@@ -80,6 +80,14 @@ the TL;DR on top of it.
 
 ### Changed
 
+- **Scaffold template refresh.** `rustfs/rustfs` 1.0.4 -> 1.0.7 in the compose
+  file; the commented CI Postgres service is `postgres:18-alpine` (matches
+  compose); the CI `golangci-lint-action` step pins `version: v2.14`; the
+  Tailwind v4 `input.css` restores `cursor: pointer` on enabled buttons (v4
+  defaults to `default`). `hamr vendor --update` help and docs now say it
+  re-downloads at the default versions built into the installed hamr, not
+  "latest". Test: the scaffold integration suite also builds gorm + sqlite.
+
 - **Scaffold: Tailwind CSS v3.4.19 -> v4.3.5** for `--css tailwind`. New
   projects use CSS-first config: `frontend/tailwind.config.js` is gone and the
   `hamr` palette (`@theme`), content paths (`@source`) and class dark mode

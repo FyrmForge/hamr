@@ -629,7 +629,7 @@ hamr vendor [dep[@version]] [flags]
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--update` | `false` | Re-download all dependencies at latest versions |
+| `--update` | `false` | Re-download all dependencies at the default versions built into this hamr |
 | `--verify` | `false` | Verify checksums of vendored files |
 | `--url` | — | Custom URL to download |
 | `--out` | — | Output path for custom URL (relative to project root) |
@@ -638,7 +638,7 @@ hamr vendor [dep[@version]] [flags]
 hamr vendor                          # vendor all deps at default/locked versions
 hamr vendor htmx                     # vendor only htmx
 hamr vendor htmx@2.0.11              # vendor htmx at pinned version
-hamr vendor --update                 # re-vendor all at latest
+hamr vendor --update                 # re-vendor all at the default versions built into this hamr
 hamr vendor --verify                 # check checksums
 hamr vendor --url <url> --out <path> # custom dependency
 ```

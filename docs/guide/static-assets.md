@@ -65,7 +65,7 @@ Frontend JavaScript dependencies are vendored into `frontend/static/js/` — no 
 hamr vendor                     # vendor all deps at locked versions
 hamr vendor htmx                # vendor only htmx
 hamr vendor htmx@2.0.11         # pin a specific version
-hamr vendor --update            # re-vendor all at latest
+hamr vendor --update            # re-vendor all at the default versions built into this hamr
 hamr vendor --verify            # check checksums
 ```
 
