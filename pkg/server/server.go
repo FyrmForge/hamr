@@ -47,6 +47,7 @@ type Server struct {
 	originSecret   OriginSecretConfig
 	userMiddleware []echo.MiddlewareFunc
 	errorHandler   echo.HTTPErrorHandler
+	httpServerFn   func(*http.Server)
 	staticDir      string
 	staticDistDir  string
 	embeddedFS     fs.FS
@@ -175,6 +176,9 @@ func New(opts ...Option) (*Server, error) {
 			MinLength: s.gzipConfig.MinLength,
 		}))
 	}
+	// Inside gzip, which defers WriteHeader: record the real status so
+	// Audit, ErrorPages and request logging see what the client gets.
+	e.Use(middleware.RecordResponseStatus())
 	if !s.devMode {
 		e.Use(middleware.Secure())
 	}
@@ -205,9 +209,16 @@ func New(opts ...Option) (*Server, error) {
 	}
 
 	s.echo = e
+	// Read/WriteTimeout stay unset on purpose: SSE, websockets and long
+	// uploads need open-ended connections. Customise via WithHTTPServer.
 	s.srv = &http.Server{
-		Handler:  e,
-		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),
+		Handler:           e,
+		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+	if s.httpServerFn != nil {
+		s.httpServerFn(s.srv)
 	}
 	return s, nil
 }

@@ -340,6 +340,11 @@ apiGroup.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 
 Default headers include `HX-Request`, `HX-Target`, `HX-Trigger`, `X-CSRF-Token`.
 
+> Origins must be exact (`scheme://host[:port]`, no path or trailing slash).
+> Wildcard patterns such as `https://*.example.com` are not supported (Echo v5
+> dropped them); they panic at construction with a clear message. A bare `"*"`
+> is still allowed.
+
 > **Secure default:** with no `AllowOrigins` configured, cross-origin requests are
 > **denied** (no `Access-Control-Allow-Origin`) rather than allowing `*`. Pass
 > explicit origins to enable CORS.
@@ -441,9 +446,21 @@ tr := i18n.FromContext(c)
 tr.T("home.title")
 ```
 
+## Reading the response status
+
+Middleware that runs after `next(c)` (logging, metrics, audit) must use
+`middleware.ResponseStatus(c, err)`, not `c.Response()`: Echo v5's gzip writer
+defers `WriteHeader`, so the raw response still says 200 for redirects, 204s,
+small bodies and HEAD. `server.New` installs `middleware.RecordResponseStatus()`
+right after gzip; add it yourself only if you build your own stack.
+
 ## API Reference
 
 ```go
+// Response status
+func RecordResponseStatus() echo.MiddlewareFunc
+func ResponseStatus(c *echo.Context, err error) int
+
 // Error Pages
 type ErrorPage func(code int, message string) templ.Component
 type PageOverride struct { Code int; Page ErrorPage }

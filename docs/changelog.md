@@ -21,8 +21,10 @@ the TL;DR on top of it.
   `echo.RouteInfo` (was `*echo.Route`), `server.WithErrorHandler` takes
   `func(*echo.Context, error)`, and every exported function, method and func
   field that took `echo.Context` takes `*echo.Context`. Behaviour kept:
-  CSRF, rate limiting, trusted-proxy IP/scheme extraction, origin lock and
-  HEAD-like-GET all behave as before; wrapped `HTTPError`s now keep their
+  rate limiting, trusted-proxy IP/scheme extraction, origin lock and
+  HEAD-like-GET behave as before, and CSRF validates `Sec-Fetch-Site:
+  same-site` requests by token as before (a missing token is now a 400
+  "Bad Request" wrapping the cause, not v4's per-source message); wrapped `HTTPError`s now keep their
   status in Echo's default handler (v4 sent 500) and `ErrorPages`/`Audit`
   follow. Full checklist with before/after snippets, a sed one-liner and the
   exported-signature list: [Upgrading to Echo v5](guide/upgrading-echo-v5.md).
@@ -216,8 +218,31 @@ the TL;DR on top of it.
   (v1.80.1, v1.12.1): sqlite requires an exact libc match. `ysmood/fetchup`
   stays at v0.2.3: v0.5.x breaks go-rod v0.116.2.
 
+- **Server timeouts and `server.WithHTTPServer`.** The underlying
+  `http.Server` now sets `ReadHeaderTimeout` 10s and `IdleTimeout` 120s
+  (Read/WriteTimeout stay unset for SSE, websockets and long uploads). Echo v5
+  removed `Echo.Server`; customise the `*http.Server` with
+  `server.WithHTTPServer(func(*http.Server))`.
+
 ### Fixed
 
+- **Response status under gzip (echo v5 regression).** With
+  `Accept-Encoding: gzip`, middleware inside the compressor saw 200 /
+  uncommitted for 303s, 204s, small bodies and HEAD, so `Audit`, `ErrorPages`
+  and the scaffold logging middleware reported wrong statuses. `server.New`
+  now records the real status right after gzip; read it with the new
+  `middleware.ResponseStatus(c, err)` (the scaffold `logging.go` uses it;
+  apps with their own status-reading middleware should switch from
+  `echo.ResolveResponseStatus`). `middleware.RecordResponseStatus()` is the
+  recorder if you build your own stack.
+- **CSRF `same-site` restored.** Echo v5 rejects `Sec-Fetch-Site: same-site`
+  state-changing requests with 403; hamr's CSRF middleware again validates
+  them by token like v4 (cross-site is still rejected).
+- **CORS origin validation.** Echo v4 compiled wildcard origins such as
+  `https://*.example.com`; v5 only exact-matches and panics obscurely on
+  trailing-slash origins. `CORSWithConfig` now panics at construction with a
+  clear message for `*` patterns inside an origin (a bare `"*"` still works)
+  and for origins with a path or trailing slash. List each origin instead.
 - **`hamr dev` TUI, charm v2 port regressions.** Every hamr command (even
   `hamr version`) took ~4s and printed terminal escape garbage on a TTY,
   because `lipgloss/v2/compat` queried the terminal background at import. The

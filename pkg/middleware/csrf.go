@@ -47,5 +47,14 @@ func CSRFWithConfig(cfg CSRFConfig) echo.MiddlewareFunc {
 		CookiePath:     "/",
 		CookieSecure:   cfg.Secure,
 		CookieSameSite: cfg.SameSite,
+		// Echo v5 blocks Sec-Fetch-Site: same-site outright; v4 let it fall
+		// through to the token check, which hamr keeps (sibling subdomains of
+		// one app). Cross-site is still rejected.
+		AllowSecFetchSiteFunc: func(c *echo.Context) (bool, error) {
+			if c.Request().Header.Get(echo.HeaderSecFetchSite) == "same-site" {
+				return false, nil
+			}
+			return false, echo.NewHTTPError(http.StatusForbidden, "cross-site request blocked by CSRF")
+		},
 	})
 }

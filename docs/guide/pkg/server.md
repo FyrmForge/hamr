@@ -45,6 +45,7 @@ if err := srv.Start(); err != nil {
 | `WithTimeout(d)` | 30s | Request context timeout |
 | `WithMaxBodySize(size)` | `"2M"` | Max request body (`"500K"`, `"2M"`, etc.) |
 | `WithShutdownTimeout(d)` | 10s | Graceful shutdown timeout |
+| `WithHTTPServer(fn)` | `ReadHeaderTimeout` 10s, `IdleTimeout` 120s | Customise the `*http.Server` before start (e.g. `ReadTimeout`, `TLSConfig`); Read/WriteTimeout are unset so SSE, websockets and long uploads work |
 | `WithGeneratedDir(dir)` | — | Serve pre-rendered static pages from directory |
 | `WithNoIndex(bool)` | `false` | Adds `X-Robots-Tag: noindex, nofollow` to every response (HTML, images, PDFs, static files, errors, 404s, Pre-middleware redirects). For staging/preview deploys; the scaffold wires it to `NOINDEX` |
 | `WithTrustedProxies(cidrs...)` | — (direct) | Proxy CIDRs trusted to set `X-Forwarded-For` and `X-Forwarded-Proto` (unset: `Scheme()` trusts private/loopback peers only); unset ignores it so `RealIP()` can't be spoofed. `"cloudflare"` adds Cloudflare's ranges, refreshed every 24h. `"railway"` is for apps on Railway: client IP from Railway's `X-Real-IP` ([details](#railway)) |
@@ -347,6 +348,7 @@ func WithTimeout(d time.Duration) Option
 func WithMaxBodySize(size string) Option
 func WithShutdownTimeout(d time.Duration) Option
 func WithGeneratedDir(dir string) Option
+func WithHTTPServer(fn func(*http.Server)) Option
 func WithTrustedProxies(cidrs ...string) Option
 func WithOriginSecret(cfg OriginSecretConfig) Option
 

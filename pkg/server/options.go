@@ -2,6 +2,7 @@ package server
 
 import (
 	"io/fs"
+	"net/http"
 	"time"
 
 	"github.com/labstack/echo/v5"
@@ -85,6 +86,13 @@ func WithEmbeddedStatic(fsys fs.FS, pathPrefix string) Option {
 // WithErrorHandler sets a custom Echo error handler.
 func WithErrorHandler(h echo.HTTPErrorHandler) Option {
 	return func(s *Server) { s.errorHandler = h }
+}
+
+// WithHTTPServer customises the underlying *http.Server before it starts, for
+// example to set ReadTimeout or TLSConfig. hamr defaults to ReadHeaderTimeout
+// 10s and IdleTimeout 120s; Handler is set by hamr, do not replace it.
+func WithHTTPServer(fn func(*http.Server)) Option {
+	return func(s *Server) { s.httpServerFn = fn }
 }
 
 // WithTimeout sets the request context timeout. Must be positive.

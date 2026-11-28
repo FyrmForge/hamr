@@ -20,7 +20,7 @@ Typed env-var accessors. Use these instead of bare `os.Getenv`.
 Echo v5 wrapper with functional options and graceful shutdown.
 
 - `New(opts ...Option) (*Server, error)`
-- Options: `WithHost`, `WithPort`, `WithDevMode`, `WithMiddleware`, `WithStaticDir`, `WithStaticDistDir`, `WithEmbeddedStatic`, `WithErrorHandler`, `WithTimeout`, `WithMaxBodySize`, `WithShutdownTimeout`, `WithGeneratedDir`
+- Options: `WithHost`, `WithPort`, `WithDevMode`, `WithMiddleware`, `WithStaticDir`, `WithStaticDistDir`, `WithEmbeddedStatic`, `WithErrorHandler`, `WithTimeout`, `WithMaxBodySize`, `WithShutdownTimeout`, `WithGeneratedDir`, `WithHTTPServer`
 - Methods: `Echo()`, `Addr()`, `Start()`, `Shutdown(ctx)`, `GET/POST/PUT/DELETE/PATCH`, `Group(prefix, mw...)`, `StaticPage(path, handler)`, `GenerateStatic(dir)`
 
 ### `logging`
@@ -83,6 +83,7 @@ PostgreSQL (and SQLite) connection with retry + golang-migrate integration.
 ### `middleware`
 HTTP middleware. Most projects wire a subset of these in `cmd/site/main.go`.
 
+- **Response status**: `ResponseStatus(c, err)` in post-`next(c)` middleware instead of `c.Response()` (correct under gzip); `RecordResponseStatus()` is installed by `server.New`
 - **Error pages**: `ErrorPages(defaultPage, overrides...)`, `Page(code, page)` — per-group error rendering
 - **Auth**: `NewBrowserAuth(sm, opts...)`, `Load()`, `RequireAuth()`, `RequireNotAuth()`
 - **Subject**: `GetSubjectID(c)`, `GetSubject(c)`, `TrustedSubject()`

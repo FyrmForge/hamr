@@ -99,7 +99,7 @@ func AuditWithConfig(cfg AuditConfig) echo.MiddlewareFunc {
 
 			// What the client got: the committed status, or what echo's
 			// DefaultHTTPErrorHandler will write for err (500 unless err carries a status).
-			_, status := echo.ResolveResponseStatus(c.Response(), err)
+			status := ResponseStatus(c, err)
 
 			data := map[string]any{
 				"method": c.Request().Method,

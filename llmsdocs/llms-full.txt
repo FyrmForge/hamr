@@ -340,6 +340,7 @@ func WithTimeout(d time.Duration) Option                 // request context time
 func WithMaxBodySize(size string) Option                 // e.g. "2M", "500K"
 func WithShutdownTimeout(d time.Duration) Option         // graceful shutdown (default 10s)
 func WithGeneratedDir(dir string) Option                 // pre-rendered static pages dir
+func WithHTTPServer(fn func(*http.Server)) Option        // customise http.Server (defaults ReadHeaderTimeout 10s, IdleTimeout 120s; no Read/WriteTimeout)
 func WithNoIndex(on bool) Option                         // X-Robots-Tag: noindex, nofollow on every response incl. errors/static; staging/preview deploys; scaffold env NOINDEX=true (logs a startup warning)
 func WithTrustedProxies(cidrs ...string) Option          // proxy CIDRs trusted for X-Forwarded-For and X-Forwarded-Proto (also drives c.Scheme()); unset = ignore XFF (RealIP unspoofable) and Scheme() trusts X-Forwarded-Proto only from loopback/private peers (echo default); "cloudflare" = Cloudflare ranges, refreshed 24h; "railway" = Railway (see below)
 func WithOriginSecret(cfg OriginSecretConfig) Option     // origin lock: empty 403 for any request without the shared-secret header the CDN/proxy adds; empty Secret = off
@@ -1065,6 +1066,8 @@ type PageOverride struct {
 
 func Page(code int, page ErrorPage) PageOverride
 func ErrorPages(defaultPage ErrorPage, overrides ...PageOverride) echo.MiddlewareFunc
+func ResponseStatus(c *echo.Context, err error) int // status the client got/will get; use after next(c), correct under gzip
+func RecordResponseStatus() echo.MiddlewareFunc  // installed by server.New after gzip
 ```
 Per-group middleware that catches errors and renders error pages. Extracts
 code/message from `*echo.HTTPError` (default 500), skips committed responses,

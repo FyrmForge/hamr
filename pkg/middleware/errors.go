@@ -71,9 +71,3 @@ func ErrorPages(defaultPage ErrorPage, overrides ...PageOverride) echo.Middlewar
 		}
 	}
 }
-
-// responseCommitted reports whether the response headers have already been sent.
-func responseCommitted(c *echo.Context) bool {
-	r, err := echo.UnwrapResponse(c.Response())
-	return err == nil && r.Committed
-}

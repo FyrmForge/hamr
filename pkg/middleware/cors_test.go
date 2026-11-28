@@ -56,3 +56,14 @@ func TestCORS_defaultHeadersWithExplicitOrigin(t *testing.T) {
 			"expected %q in Access-Control-Allow-Headers, got %q", h, allowHeaders)
 	}
 }
+
+func TestCORS_rejectsBadOrigins(t *testing.T) {
+	for _, o := range []string{"https://*.example.com", "https://a.example.com/", "https://a.example.com/x", "example.com"} {
+		assert.Panics(t, func() {
+			middleware.CORSWithConfig(middleware.CORSConfig{AllowOrigins: []string{o}})
+		}, o)
+	}
+	assert.NotPanics(t, func() {
+		middleware.CORSWithConfig(middleware.CORSConfig{AllowOrigins: []string{"*", "https://a.example.com:8443"}})
+	})
+}

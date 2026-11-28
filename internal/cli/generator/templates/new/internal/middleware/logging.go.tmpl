@@ -8,6 +8,7 @@ import (
 
 	"github.com/FyrmForge/hamr/pkg/ctx"
 	"github.com/FyrmForge/hamr/pkg/logging"
+	hamrmw "github.com/FyrmForge/hamr/pkg/middleware"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
 )
@@ -42,7 +43,7 @@ func Logging() echo.MiddlewareFunc {
 			if !strings.HasPrefix(c.Request().URL.Path, "/static") {
 				// The committed status, or what echo's DefaultHTTPErrorHandler
 				// will write for err (500 unless err carries a status).
-				_, status := echo.ResolveResponseStatus(c.Response(), err)
+				status := hamrmw.ResponseStatus(c, err)
 				duration := time.Since(start)
 				method := c.Request().Method
 				path := c.Request().URL.Path
