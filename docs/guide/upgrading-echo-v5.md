@@ -96,14 +96,16 @@ type-assert them. Read a status with `echo.StatusCode(err)` (it uses
 c.Response().Status, c.Response().Committed, c.Response().Writer
 // after
 resp, err := echo.UnwrapResponse(c.Response()) // *echo.Response: .Status, .Committed, .Size
-_, status := echo.ResolveResponseStatus(c.Response(), err) // status that was or will be sent
+status := hamrmw.ResponseStatus(c, err) // status that was or will be sent (gzip-safe)
 http.MaxBytesReader(c.Response(), r.Body, n)    // pass the writer itself, no .Writer
 ```
 
 `c.Response().Header()`, `Write`, `Flush` and `WriteHeader` work as before.
 
 Middleware that reads the status after `next(c)` (logging, metrics) must
-resolve it, because `c.Response()` no longer has a `Status` field:
+use hamr's `ResponseStatus` (`hamrmw "github.com/FyrmForge/hamr/pkg/middleware"`),
+because `c.Response()` no longer has a `Status` field and, under gzip, the
+writer defers `WriteHeader`, so `echo.ResolveResponseStatus` reports 200:
 
 ```go
 // before
@@ -112,7 +114,7 @@ log.Info("req", "status", c.Response().Status)
 return err
 // after
 err := next(c)
-_, status := echo.ResolveResponseStatus(c.Response(), err)
+status := hamrmw.ResponseStatus(c, err)
 log.Info("req", "status", status)
 return err
 ```
@@ -251,7 +253,7 @@ its name, but the function type underneath now takes `*echo.Context`.
 - **HEAD with gzip**: a HEAD response carries identity headers (no
   `Content-Encoding: gzip`), unlike the gzipped GET.
 - **Response status under gzip**: read it in middleware with
-  `middleware.ResponseStatus(c, err)` rather than `c.Response()` (the gzip
+  `hamrmw.ResponseStatus(c, err)` rather than `c.Response()` (the gzip
   writer defers `WriteHeader`); the scaffold `logging.go` does.
 - **Server timeouts**: `ReadHeaderTimeout` 10s and `IdleTimeout` 120s by
   default; Read/WriteTimeout stay unset so SSE, websockets and long uploads

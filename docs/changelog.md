@@ -64,10 +64,11 @@ the TL;DR on top of it.
    read statuses with `echo.StatusCode(err)`, not a `*echo.HTTPError`
    assertion.
 6. `c.Response().Status/.Committed/.Writer` → `echo.UnwrapResponse(c.Response())`
-   or `echo.ResolveResponseStatus(c.Response(), err)`; `http.MaxBytesReader`
-   takes `c.Response()` directly. A logging middleware that read
-   `c.Response().Status` after `next(c)` becomes
-   `_, status := echo.ResolveResponseStatus(c.Response(), err)`.
+   for the writer; `http.MaxBytesReader` takes `c.Response()` directly. A
+   logging middleware that read `c.Response().Status` after `next(c)` becomes
+   `status := hamrmw.ResponseStatus(c, err)`
+   (`hamrmw "github.com/FyrmForge/hamr/pkg/middleware"`); do not use
+   `echo.ResolveResponseStatus`, it reports 200 under gzip.
 7. `*echo.Route` return values → `echo.RouteInfo`.
 8. Tests: `c.SetParamNames/SetParamValues` → `c.SetPathValues(echo.PathValues{{Name: "id", Value: "42"}})`
    (`e.NewContext(req, rec)` is unchanged).
