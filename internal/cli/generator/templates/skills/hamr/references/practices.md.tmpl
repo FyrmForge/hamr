@@ -103,8 +103,9 @@ templ Layout(title string) {
             <title>{ title }</title>
             <link rel="stylesheet" href={ StaticURL("css/app.css") }/>
             <script src={ StaticURL("js/htmx.min.js") } defer></script>
+            <script src={ StaticURL("js/idiomorph.min.js") } defer></script>
         </head>
-        <body>
+        <body hx-ext="morph">
             { children... }
         </body>
     </html>
@@ -167,6 +168,7 @@ func (h *Handler) UserList(c echo.Context) error {
 
 - `htmx.Reswap(c.Response(), "outerHTML")` — change swap mode from the server.
 - `htmx.Retarget(c.Response(), "#error-box")` — change target from the server.
+- `hx-swap="morph"` / `morph:innerHTML` (extension defined in `frontend/static/js/main.js`, `hx-ext="morph"` on `<body>`) updates only changed nodes so focus/scroll/typed input survive; keep `outerHTML` where state must reset. Extra keep-state callbacks go in the `Idiomorph.morph` calls in `main.js`.
 - `htmx.PushURL(...)`, `htmx.ReplaceURL(...)` — URL bar control.
 
 ### OOB swaps

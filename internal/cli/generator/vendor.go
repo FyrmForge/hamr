@@ -35,7 +35,7 @@ var defaultRegistry = map[string]VendorDep{
 		Out:     "frontend/static/js/htmx.min.js",
 	},
 	"idiomorph": {
-		Version: "0.3.0",
+		Version: "0.8.0",
 		URL:     "https://unpkg.com/idiomorph@{{.Version}}/dist/idiomorph.min.js",
 		Out:     "frontend/static/js/idiomorph.min.js",
 	},

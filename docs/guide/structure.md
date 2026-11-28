@@ -40,7 +40,7 @@ myapp/
 │   ├── static/
 │   │   ├── css/              # base/, components/, layout/, pages/ (plain CSS)
 │   │   ├── images/
-│   │   └── js/               # htmx, idiomorph, main.js
+│   │   └── js/               # htmx, idiomorph, main.js (morph extension)
 │   └── dist/                 # Fingerprinted assets (created by `hamr gen static`)
 ├── docker/docker-compose.yaml # Postgres (and RustFS for s3) † not generated for SQLite + local storage
 ├── docs/                     # adr/, features/TEMPLATE.md, llms.txt, llms-full.txt

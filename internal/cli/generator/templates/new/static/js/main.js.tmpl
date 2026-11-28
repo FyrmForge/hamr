@@ -1,5 +1,25 @@
 // HTMX event handlers for {{.Name}}.
 
+// Morph swaps: hx-swap="morph" (outerHTML), "morph:outerHTML" or
+// "morph:innerHTML" updates only the nodes that differ (idiomorph, vendored),
+// so focus, scroll and typed input survive. hx-ext="morph" is on <body>.
+// To keep extra state across a morph (an open <details>, a class set by
+// script), pass a `callbacks` object to Idiomorph.morph below, e.g.
+// { beforeNodeMorphed(from, to) { ...; return true; } }.
+htmx.defineExtension('morph', {
+    isInlineSwap: function(swapStyle) {
+        return swapStyle === 'morph' || swapStyle === 'morph:outerHTML';
+    },
+    handleSwap: function(swapStyle, target, fragment) {
+        if (swapStyle === 'morph' || swapStyle === 'morph:outerHTML') {
+            return Idiomorph.morph(target, fragment.children, { morphStyle: 'outerHTML' });
+        }
+        if (swapStyle === 'morph:innerHTML') {
+            return Idiomorph.morph(target, fragment.children, { morphStyle: 'innerHTML' });
+        }
+    }
+});
+
 // Log HTMX errors to the console.
 document.addEventListener('htmx:responseError', function(evt) {
     console.error('HTMX request failed:', evt.detail.xhr.status, evt.detail.xhr.statusText);

@@ -67,7 +67,7 @@ hamr vendor --update            # re-vendor all at latest
 hamr vendor --verify            # check checksums
 ```
 
-Built-in deps: `htmx`, `idiomorph`. New projects vendor both automatically. Checksums are recorded in `hamr.vendor.json`.
+Built-in deps: `htmx`, `idiomorph`. New projects vendor both automatically and load them in the layout; `idiomorph` powers [morph swaps](templates.md#morph-swaps) (idiomorph 0.8.0). Checksums are recorded in `hamr.vendor.json`.
 
 For custom dependencies:
 

@@ -159,7 +159,7 @@ func withTestRegistry(t *testing.T, baseURL string) {
 		Out:     "static/js/htmx.min.js",
 	}
 	defaultRegistry["idiomorph"] = VendorDep{
-		Version: "0.3.0",
+		Version: "0.8.0",
 		URL:     baseURL + "/idiomorph.min.js",
 		Out:     "static/js/idiomorph.min.js",
 	}

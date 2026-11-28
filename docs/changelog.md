@@ -32,6 +32,52 @@ the TL;DR on top of it.
   hamr.toml is ignored. Scripts passing `--alpine` must drop it. To update
   Alpine yourself use `hamr vendor --url ... --out frontend/static/js/alpine.min.js`.
 
+### Added
+
+- **Morph swaps enabled by default in new scaffolds (idiomorph 0.3.0 ->
+  0.8.0).** The layout loads `idiomorph.min.js` after htmx and puts
+  `hx-ext="morph"` on `<body>`; `frontend/static/js/main.js` defines the
+  `morph` htmx extension. `hx-swap="morph"` / `morph:outerHTML` /
+  `morph:innerHTML` now update only the nodes that differ, so focus, scroll
+  and typed input survive. Existing swaps are unchanged. See the "Morph
+  swaps" section of the templates guide.
+
+  **Enable in an existing app:**
+
+  1. `hamr vendor idiomorph` (or `hamr vendor --update`).
+  2. Add `<script src={ StaticURL("js/idiomorph.min.js") }></script>` after
+     the htmx script in the layout.
+  3. Paste the extension into `frontend/static/js/main.js`:
+
+     ```js
+     htmx.defineExtension('morph', {
+         isInlineSwap: function(swapStyle) {
+             return swapStyle === 'morph' || swapStyle === 'morph:outerHTML';
+         },
+         handleSwap: function(swapStyle, target, fragment) {
+             if (swapStyle === 'morph' || swapStyle === 'morph:outerHTML') {
+                 return Idiomorph.morph(target, fragment.children, { morphStyle: 'outerHTML' });
+             }
+             if (swapStyle === 'morph:innerHTML') {
+                 return Idiomorph.morph(target, fragment.children, { morphStyle: 'innerHTML' });
+             }
+         }
+     });
+     ```
+
+  4. Add `hx-ext="morph"` to `<body>`.
+  5. Use `hx-swap="morph"` / `morph:innerHTML` where state should survive the
+     swap; keep `outerHTML` where state must reset (an Undo button, a form
+     that should come back empty).
+
+  Apps that hand-rolled their own `morph` extension should keep theirs and
+  skip step 3. The `Idiomorph.morph(target, content, config)` call and the
+  `morphStyle` / `callbacks` / `ignoreActiveValue` config are unchanged
+  between 0.3 and 0.8 (0.8 adds `restoreFocus`), and the vendored core build
+  is still a classic script defining the `Idiomorph` global. Note that
+  htmx's `isInlineSwap` should be true only for outerHTML-style morphs, as
+  above.
+
 ### Changed
 
 - **templ v0.3.1100 -> v0.3.1118.** Scaffolds pin it via

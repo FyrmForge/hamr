@@ -151,7 +151,7 @@ myproject/
 │       ├── server.go        # Routes and middleware stack
 │       ├── handler/         # One package per domain (home/, auth/, errors/)
 │       └── components/      # Shared Templ components and layout
-├── static/                  # CSS, JS (vendored HTMX + idiomorph), images
+├── static/                  # CSS, JS (vendored HTMX + idiomorph, morph swaps on), images
 ├── docs/                    # ADRs, feature specs, AI guides
 ├── docker/                  # Docker Compose for PostgreSQL
 ├── .github/workflows/       # CI and deploy pipelines

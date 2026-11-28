@@ -643,7 +643,7 @@ hamr vendor --verify                 # check checksums
 hamr vendor --url <url> --out <path> # custom dependency
 ```
 
-Downloads files to `frontend/static/js/` and records checksums in `hamr.vendor.json`. Built-in deps: `htmx`, `idiomorph`.
+Downloads files to `frontend/static/js/` and records checksums in `hamr.vendor.json`. Built-in deps: `htmx`, `idiomorph` (powers [morph swaps](templates.md#morph-swaps)).
 
 ## hamr rename-module
 

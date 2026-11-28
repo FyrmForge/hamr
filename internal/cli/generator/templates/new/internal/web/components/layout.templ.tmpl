@@ -31,9 +31,9 @@ templ Layout(c echo.Context, title string) {
 {{- end}}
 	</head>
 {{- if eq .CSS "tailwind"}}
-	<body class="bg-hamr-metal-dark text-hamr-metal-steel min-h-screen">
+	<body hx-ext="morph" class="bg-hamr-metal-dark text-hamr-metal-steel min-h-screen">
 {{- else}}
-	<body>
+	<body hx-ext="morph">
 {{- end}}
 		if flash := middleware.GetFlash(c); flash != nil {
 {{- if eq .CSS "tailwind"}}
@@ -51,6 +51,7 @@ templ Layout(c echo.Context, title string) {
 		{ children... }
 
 		<script src={ StaticURL("js/htmx.min.js") }></script>
+		<script src={ StaticURL("js/idiomorph.min.js") }></script>
 		<script src={ StaticURL("js/main.js") }></script>
 		<script>
 			htmx.config.responseHandling = [

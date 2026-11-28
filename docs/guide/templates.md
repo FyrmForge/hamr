@@ -186,6 +186,22 @@ STATIC_BASE_URL=https://cdn.example.com
 
 See [Static assets → CDN patterns](static-assets.md#cdn-patterns).
 
+## Morph swaps
+
+New scaffolds load idiomorph and enable the `morph` htmx extension (`hx-ext="morph"` on `<body>`, the extension itself in `frontend/static/js/main.js`). A morph swap updates only the DOM nodes that differ instead of replacing the target, so focus, scroll position, text selection and half-typed input survive a refresh or poll:
+
+```html
+<div id="feed" hx-get="/feed" hx-trigger="every 5s" hx-swap="morph">...</div>
+```
+
+- `hx-swap="morph"` or `morph:outerHTML` morphs the target element and its children (the response replaces the target's own element).
+- `hx-swap="morph:innerHTML"` morphs only the target's children and keeps the target element as is.
+- Existing swaps (`innerHTML`, `outerHTML`, ...) are unchanged; morph applies only where you ask for it.
+- Keep `outerHTML` where the state must reset, for example an Undo button or a form that should come back empty.
+- To preserve extra client state across a morph (an open `<details>`, a class set by script), pass idiomorph `callbacks` (`beforeNodeMorphed`, `beforeAttributeUpdated`, `beforeNodeRemoved`) in the `Idiomorph.morph(...)` calls in `main.js`; `main.js` has a comment at the spot.
+
+To enable it in an app scaffolded before this, see the "Enable in an existing app" steps in the changelog.
+
 ## Vendored JS
 
-htmx and idiomorph are vendored into `frontend/static/js/`; the scaffold layout loads only htmx, so add an idiomorph `<script>` if you use morph swaps. Manage versions with `hamr vendor` — see [Static assets](static-assets.md#js-vendoring).
+htmx and idiomorph are vendored into `frontend/static/js/`; the scaffold layout loads both (htmx, then idiomorph, then `main.js`). Manage versions with `hamr vendor` — see [Static assets](static-assets.md#js-vendoring).

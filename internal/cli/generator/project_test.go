@@ -1270,6 +1270,31 @@ func TestGenerateProject_noStripe(t *testing.T) {
 	assert.NotContains(t, envFile, "STRIPE_WEBHOOK_SECRET")
 }
 
+func TestGenerateProject_morphSwaps(t *testing.T) {
+	for _, css := range []string{"plain", "tailwind"} {
+		dir := filepath.Join(t.TempDir(), "morphproj")
+		cfg := &ProjectConfig{
+			Name:      "morphproj",
+			Module:    "github.com/test/morphproj",
+			CSS:       css,
+			Database:  "postgres",
+			GoVersion: "1.25.0",
+		}
+		require.NoError(t, GenerateProject(dir, cfg))
+
+		layout := readFile(t, dir, "internal/web/components/layout.templ")
+		assert.Contains(t, layout, `<body hx-ext="morph"`, css)
+		htmxAt := strings.Index(layout, "js/htmx.min.js")
+		idioAt := strings.Index(layout, "js/idiomorph.min.js")
+		mainAt := strings.Index(layout, "js/main.js")
+		assert.True(t, htmxAt >= 0 && htmxAt < idioAt && idioAt < mainAt, "script order htmx, idiomorph, main.js (%s)", css)
+
+		mainJS := readFile(t, dir, "frontend/static/js/main.js")
+		assert.Contains(t, mainJS, "htmx.defineExtension('morph'", css)
+		assert.Contains(t, mainJS, "Idiomorph.morph", css)
+	}
+}
+
 func TestBuildProjectFileList_gorm(t *testing.T) {
 	cfg := &ProjectConfig{
 		Name:        "proj",
