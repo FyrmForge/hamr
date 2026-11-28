@@ -1115,7 +1115,8 @@ func writeLineWithHighlights(b *strings.Builder, line string, ms []searchMatch, 
 		}
 		end := min(mt.end, len(line))
 		b.WriteString(line[prev:mt.start])
-		text := line[mt.start:end]
+		// Escapes inside the match would end the highlight early.
+		text := ansi.Strip(line[mt.start:end])
 		if mt.line == cur.line && mt.start == cur.start {
 			b.WriteString(searchCurrent.Render(text))
 		} else {

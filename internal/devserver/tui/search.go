@@ -1,6 +1,10 @@
 package tui
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/charmbracelet/x/ansi"
+)
 
 // searchStage tracks where the user is in the / flow.
 type searchStage int
@@ -215,7 +219,10 @@ func findMatches(buffer []string, needle string) []searchMatch {
 	nlen := len(lneedle)
 	var out []searchMatch
 	for i, line := range buffer {
-		ll, origAt := lowerWithOffsets(line)
+		// Match against the visible text: a colour reset between two words
+		// must not split a query. rawAt maps visible offsets back to line.
+		plain, rawAt := stripWithOffsets(line)
+		ll, origAt := lowerWithOffsets(plain)
 		off := 0
 		for {
 			idx := strings.Index(ll[off:], lneedle)
@@ -226,7 +233,7 @@ func findMatches(buffer []string, needle string) []searchMatch {
 			end := start + nlen
 			// origAt translates lower-copy byte offsets back to the original
 			// line so highlight rendering slices the right bytes.
-			out = append(out, searchMatch{line: i, start: origAt[start], end: origAt[end]})
+			out = append(out, searchMatch{line: i, start: rawAt[origAt[start]], end: rawAt[origAt[end]-1] + 1})
 			off = end
 			if off > len(ll) {
 				break
@@ -234,6 +241,34 @@ func findMatches(buffer []string, needle string) []searchMatch {
 		}
 	}
 	return out
+}
+
+// stripWithOffsets returns line without ANSI escape sequences plus, for each
+// byte of the result, its byte offset in line. Visible text is copied
+// verbatim, so rawAt[k]+1 is the exclusive end after byte k.
+func stripWithOffsets(line string) (string, []int) {
+	if !strings.Contains(line, "\x1b") {
+		at := make([]int, len(line))
+		for i := range at {
+			at[i] = i
+		}
+		return line, at
+	}
+	var b strings.Builder
+	at := make([]int, 0, len(line))
+	var state byte
+	for i := 0; i < len(line); {
+		seq, _, n, ns := ansi.DecodeSequence(line[i:], state, nil)
+		state = ns
+		if seq[0] != 0x1b { // text; escape sequences start with ESC
+			b.WriteString(seq)
+			for j := range n {
+				at = append(at, i+j)
+			}
+		}
+		i += n
+	}
+	return b.String(), at
 }
 
 // lowerWithOffsets returns the lower-cased form of s plus a table mapping each

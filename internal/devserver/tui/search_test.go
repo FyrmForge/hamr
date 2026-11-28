@@ -496,3 +496,39 @@ func TestFindMatches_UnicodeCaseChangesByteLength(t *testing.T) {
 		t.Fatalf("offsets must slice the original to %q, got %q (start=%d end=%d)", "foo", got, m.start, m.end)
 	}
 }
+
+// A colour reset between "path=" and "/mk" must not hide the match, and the
+// offsets must slice the raw line (escapes included) so highlighting lands on
+// the visible text.
+func TestFindMatches_IgnoresANSIEscapes(t *testing.T) {
+	line := "\x1b[34mpath=\x1b[0m/mk \x1b[31mfoo\x1b[0m"
+	ms := findMatches([]string{line}, "path=/mk")
+	if len(ms) != 1 {
+		t.Fatalf("want 1 match across the reset, got %+v", ms)
+	}
+	if got := ansi.Strip(line[ms[0].start:ms[0].end]); got != "path=/mk" {
+		t.Fatalf("offsets slice %q", got)
+	}
+	if ms = findMatches([]string{line}, "foo"); len(ms) != 1 || line[ms[0].start:ms[0].end] != "foo" {
+		t.Fatalf("match inside colour: %+v", ms)
+	}
+	// Escape bytes themselves are never matched.
+	if ms = findMatches([]string{line}, "[34m"); len(ms) != 0 {
+		t.Fatalf("matched escape text: %+v", ms)
+	}
+	// Highlight rendering keeps the surrounding colours intact.
+	out := renderHighlightLine(line, findMatches([]string{line}, "path=/mk"), searchMatch{})
+	if ansi.Strip(out) != "path=/mk foo" {
+		t.Fatalf("highlighted text changed: %q", ansi.Strip(out))
+	}
+}
+
+func TestStatusBarBG_DiffersInLightPalette(t *testing.T) {
+	t.Cleanup(func() { applyPalette(true) })
+	applyPalette(true)
+	dark := statusBarBG
+	applyPalette(false)
+	if statusBarBG == dark {
+		t.Fatal("light palette must change statusBarBG")
+	}
+}

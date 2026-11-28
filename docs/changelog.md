@@ -236,6 +236,12 @@ the TL;DR on top of it.
 - **SSE and websockets outlive `WithTimeout`.** The 30s request-context
   timeout cut SSE streams at exactly 30s. Requests with
   `Accept: text/event-stream` and websocket upgrades now skip it.
+- **`hamr dev` TUI search ignores colour codes.** `/path=/mk` found nothing
+  when a colour reset sat between `path=` and `/mk`; search now matches the
+  visible text and highlights the right span.
+- **`hamr dev` TUI status bar on light terminals.** The bar stayed dark and
+  its dim and accent text were below 4.5:1 contrast; it now has a light
+  background and light-theme colours (dim 5.1:1, accent 4.6:1).
 - **Response status under gzip (echo v5 regression).** With
   `Accept-Encoding: gzip`, middleware inside the compressor saw 200 /
   uncommitted for 303s, 204s, small bodies and HEAD, so `Audit`, `ErrorPages`

@@ -14,7 +14,9 @@ var (
 	// Theme-dependent colours and the styles built from them; (re)assigned
 	// by applyPalette, which runs at init (dark) and again once the terminal
 	// reports its background.
-	colorDim, colorAccent, statusBarFG color.Color
+	colorDim, colorAccent, statusBarFG, statusBarBG color.Color
+
+	statusOK, statusErr, statusWarn, hammerOK, hammerWarn, hammerErr, dockerIcon lipgloss.Style
 
 	statusBarStyle, statusDim, statusKey, statusLabel, statusVer lipgloss.Style
 	hintBarStyle, modalStyle, modalTitle, modalDim, modalKey     lipgloss.Style
@@ -22,26 +24,6 @@ var (
 	colorOK   = lipgloss.Color("#3fb950")
 	colorWarn = lipgloss.Color("#d29922")
 	colorErr  = lipgloss.Color("#f85149")
-
-	statusBarBG = lipgloss.Color("#161b22")
-
-	// Inner styles inherit the bar background so foreground-only overrides
-	// don't punch a hole in the bar's fill.
-	statusOK   = lipgloss.NewStyle().Background(statusBarBG).Foreground(colorOK).Bold(true)
-	statusErr  = lipgloss.NewStyle().Background(statusBarBG).Foreground(colorErr).Bold(true)
-	statusWarn = lipgloss.NewStyle().Background(statusBarBG).Foreground(colorWarn).Bold(true)
-
-	// Emoji background lives on the bar; foreground tints the hammer to
-	// match the worst current state (red errors > yellow dev/mismatch >
-	// green ok).
-	hammerOK   = lipgloss.NewStyle().Background(statusBarBG).Foreground(colorOK)
-	hammerWarn = lipgloss.NewStyle().Background(statusBarBG).Foreground(colorWarn)
-	hammerErr  = lipgloss.NewStyle().Background(statusBarBG).Foreground(colorErr)
-
-	// Docker tab decoration: cyan whale, distinct from the hamr accent
-	// blue so the active-tab indicator is unambiguous at a glance.
-	dockerColor = lipgloss.Color("#0db7ed")
-	dockerIcon  = lipgloss.NewStyle().Background(statusBarBG).Foreground(dockerColor)
 
 	// Search highlights — yellow-on-black for ordinary matches, with a
 	// brighter "current" style so n/N visibly moves the focused hit.
@@ -71,9 +53,27 @@ func init() { applyPalette(true) }
 // from init and from Model.Update (the bubbletea loop goroutine).
 func applyPalette(isDark bool) {
 	ld := lipgloss.LightDark(isDark)
-	colorDim = ld(lipgloss.Color("#777777"), lipgloss.Color("#888888"))
-	colorAccent = ld(lipgloss.Color("#1f6feb"), lipgloss.Color("#58a6ff"))
+	// Light values keep >= 4.5:1 contrast on the light status bar
+	// (#f0f2f5): dim 5.1, accent 4.6. Dark values on #161b22: 4.9, 6.9.
+	colorDim = ld(lipgloss.Color("#666666"), lipgloss.Color("#888888"))
+	colorAccent = ld(lipgloss.Color("#0969da"), lipgloss.Color("#58a6ff"))
 	statusBarFG = ld(lipgloss.Color("#000000"), lipgloss.Color("#c9d1d9"))
+	statusBarBG = ld(lipgloss.Color("#f0f2f5"), lipgloss.Color("#161b22"))
+	barOK := ld(lipgloss.Color("#1a7f37"), colorOK)
+	barWarn := ld(lipgloss.Color("#805300"), colorWarn)
+	barErr := ld(lipgloss.Color("#cf222e"), colorErr)
+	// Docker tab decoration: cyan whale, distinct from the hamr accent
+	// blue so the active-tab indicator is unambiguous at a glance.
+	barDocker := ld(lipgloss.Color("#0a6e94"), lipgloss.Color("#0db7ed"))
+
+	statusOK = lipgloss.NewStyle().Background(statusBarBG).Foreground(barOK).Bold(true)
+	statusErr = lipgloss.NewStyle().Background(statusBarBG).Foreground(barErr).Bold(true)
+	statusWarn = lipgloss.NewStyle().Background(statusBarBG).Foreground(barWarn).Bold(true)
+	// Hammer emoji: foreground tints it to match the worst current state.
+	hammerOK = lipgloss.NewStyle().Background(statusBarBG).Foreground(barOK)
+	hammerWarn = lipgloss.NewStyle().Background(statusBarBG).Foreground(barWarn)
+	hammerErr = lipgloss.NewStyle().Background(statusBarBG).Foreground(barErr)
+	dockerIcon = lipgloss.NewStyle().Background(statusBarBG).Foreground(barDocker)
 
 	statusBarStyle = lipgloss.NewStyle().Background(statusBarBG).Foreground(statusBarFG)
 	// Inner styles inherit the bar background so foreground-only overrides
