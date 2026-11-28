@@ -47,11 +47,13 @@ the TL;DR on top of it.
 ### Migration guide (echo v5)
 
 1. `go get github.com/FyrmForge/hamr@latest github.com/labstack/echo/v5@v5.4.7`,
-   `go mod edit -droprequire github.com/labstack/echo/v4`, `go mod tidy`.
-2. Imports: `sed -i 's#labstack/echo/v4#labstack/echo/v5#g'` over `*.go`,
-   `*.templ`.
+   `go mod edit -droprequire github.com/labstack/echo/v4` (no `go mod tidy`
+   yet: it would re-add echo/v4 until the imports are rewritten).
+2. Imports: `perl -pi -e 's#labstack/echo/v4#labstack/echo/v5#g'` over `*.go`,
+   `*.templ`, then `go mod tidy`. (perl, not `sed`: BSD/macOS sed lacks `\b`
+   and needs `-i ''`.)
 3. `c echo.Context` → `c *echo.Context`:
-   `sed -i -E 's/(^|[^*A-Za-z_.])echo\.Context\b/\1*echo.Context/g'` over
+   `perl -pi -e 's/(^|[^*A-Za-z_.])echo\.Context\b/$1*echo.Context/g'` over
    `*.go`/`*.templ`, then `templ generate`.
 4. Error handlers: `func(err error, c echo.Context)` →
    `func(c *echo.Context, err error)`.
@@ -70,13 +72,23 @@ the TL;DR on top of it.
 9. Custom renderers/binders/skippers take `*echo.Context`; `BodyLimit` takes
    `int64`; `RecoverConfig.LogErrorFunc` and `CORSConfig.AllowOriginFunc` are
    gone (`UnsafeAllowOriginFunc`).
-10. Verify: `make ai`, or `go build ./... && go vet ./... && go test ./...`,
+10. Other removed APIs: `Echo.Shutdown/Close/Listener/Server/HideBanner/
+    HidePort` (`Echo.Start` still exists), `c.Error(err)`, `c.FormParams()`
+    (→ `FormValues()`), `c.Handler()/SetHandler`, `e.Routes()` (→
+    `e.Router().Routes()`), `e.Reverse/URI/URL`, the `e.DefaultHTTPErrorHandler`
+    method (→ `echo.DefaultHTTPErrorHandler(false)`), `middleware.Logger`
+    (→ `RequestLogger`), `middleware.Timeout` (→ `ContextTimeout`);
+    `c.Logger()` is a `*slog.Logger`. Full table in the guide.
+    Behaviour: HEAD on SSE/long-poll handlers waits for the handler (add an
+    explicit HEAD route), CORS wildcard/trailing-slash origins now panic with
+    a clear message, new server timeouts (`server.WithHTTPServer` to tune).
+11. Verify: `make ai`, or `go build ./... && go vet ./... && go test ./...`,
     then try a login, a CSRF form post, an unknown URL and `curl -I /`.
-11. Refresh the AI files your app carries (they still describe echo v4):
+12. Refresh the AI files your app carries (they still describe echo v4):
     `hamr add skill <claude|codex|opencode> --force`; copy `llmsdocs/llms.txt`
     and `llms-full.txt` from the hamr repo over `docs/llms*.txt` (no
     regenerate command exists; `hamr ai upgrade` shows the diff).
-12. Testing an unreleased hamr: `go mod edit -replace
+13. Testing an unreleased hamr: `go mod edit -replace
     github.com/FyrmForge/hamr=<path>`; remove it before committing
     (`go mod edit -dropreplace github.com/FyrmForge/hamr`).
 

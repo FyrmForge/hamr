@@ -14,10 +14,11 @@ steps (1 to 3) cover most of the diff.
 go get github.com/FyrmForge/hamr@latest
 go get github.com/labstack/echo/v5@v5.4.7
 go mod edit -droprequire github.com/labstack/echo/v4
-go mod tidy
 ```
 
-`echo/v4` must disappear from `go.mod`. Echo v5 no longer depends on
+Run `go mod tidy` only after step 2: while your code still imports
+`echo/v4`, tidy adds it straight back. After step 2, `echo/v4` must be gone
+from `go.mod`. Echo v5 no longer depends on
 `labstack/gommon`; hamr still uses `gommon/bytes` to parse
 `server.WithMaxBodySize("2M")`, so it stays an indirect dependency of hamr.
 
@@ -28,10 +29,12 @@ After: the same with `/v5`.
 
 ```sh
 grep -rl 'labstack/echo/v4' --include='*.go' --include='*.templ' --include='*.tmpl' . \
-  | xargs sed -i 's#labstack/echo/v4#labstack/echo/v5#g'
+  | xargs perl -pi -e 's#labstack/echo/v4#labstack/echo/v5#g'
+go mod tidy
 ```
 
-(macOS: `sed -i ''`.)
+The one-liners use `perl -pi -e` because it behaves the same on Linux and
+macOS; BSD/macOS `sed` needs `sed -i ''` and does not support `\b`.
 
 ### 3. `echo.Context` becomes `*echo.Context`
 
@@ -47,7 +50,7 @@ func (h *handler) Show(c *echo.Context) error { ... }
 
 ```sh
 grep -rl 'echo\.Context' --include='*.go' --include='*.templ' . \
-  | xargs sed -i -E 's/(^|[^*A-Za-z_.])echo\.Context\b/\1*echo.Context/g'
+  | xargs perl -pi -e 's/(^|[^*A-Za-z_.])echo\.Context\b/$1*echo.Context/g'
 templ generate   # regenerate *_templ.go
 ```
 
@@ -154,10 +157,29 @@ name string, data any) error`, `Bind(c *echo.Context, target any) error`,
 
 ### 11. Starting the server yourself (only if you bypass `server.Start`)
 
-`Echo.Start`, `Listener`, `HideBanner`, `HidePort`, `Shutdown` and
-`Router().Find` are gone. Use `srv.Start()` / `srv.Shutdown(ctx)` from
+`Echo.Start(addr)` still exists (with a built-in 30s `ReadTimeout`), but
+`Echo.Shutdown`, `Close`, `Listener`, `Server`, `HideBanner` and `HidePort`
+are gone, as is `Router().Find`. Use `srv.Start()` / `srv.Shutdown(ctx)` from
 `hamr/pkg/server`, or `echo.StartConfig{...}.Start(ctx, e)` / your own
-`http.Server{Handler: e}`.
+`http.Server{Handler: e}`. To tune the `*http.Server` hamr runs, use
+`server.WithHTTPServer(func(*http.Server))` (replaces `srv.Echo().Server`).
+
+### 11b. Other removed or changed Echo APIs
+
+Verified against Echo v5.4.7; the compiler points at each one.
+
+| v4 | v5 |
+| --- | --- |
+| `c.Error(err)` | `c.Echo().HTTPErrorHandler(c, err)`, or just `return err` |
+| `c.FormParams()` | `c.FormValues()` (same `url.Values`, now returns `(url.Values, error)`) |
+| `c.Handler()` / `c.SetHandler(h)` | gone; use `c.Path()` / `c.RouteInfo()` to inspect the route |
+| `c.Logger()` returned `echo.Logger` | returns `*slog.Logger`: `Infof`/`Errorf` become `Info`/`Error` with attributes |
+| `e.Routes()` | `e.Router().Routes()` |
+| `e.Reverse(name, ...)` | `e.Router().Routes().Reverse(name, ...)` (returns `(string, error)`) or `RouteInfo.Reverse(...)` |
+| `e.URI(handler, ...)` / `e.URL(handler, ...)` | gone; reverse by route name |
+| `e.DefaultHTTPErrorHandler(err, c)` method | `echo.DefaultHTTPErrorHandler(false)` returns the handler func (`true` exposes error text) |
+| `middleware.Logger()` | `middleware.RequestLogger()` / `RequestLoggerWithConfig`, or your own middleware |
+| `middleware.Timeout()` | `middleware.ContextTimeout(d)` / `ContextTimeoutWithConfig` |
 
 ### 12. Verify
 
@@ -214,6 +236,24 @@ its name, but the function type underneath now takes `*echo.Context`.
   `FileFS` rooted at `WithGeneratedDir`, so the directory may live outside the
   working directory.
 - **CORS**: with no `AllowOrigins`, cross-origin requests are still denied.
-  `"*"` combined with `AllowCredentials` now panics at startup.
-- **Server timeouts**: `server.Start` still serves with no read/write timeout
-  (Echo v5's own `Start` would add a 30s `ReadTimeout`; hamr does not use it).
+  `"*"` combined with `AllowCredentials` now panics at startup. Echo v4
+  compiled wildcard origins (`https://*.example.com`); v5 only exact-matches.
+  hamr's `CORSWithConfig` panics at construction with a clear message for
+  wildcard patterns and for origins with a path or trailing slash, so list
+  each origin as `scheme://host[:port]`.
+- **CSRF**: `Sec-Fetch-Site: same-site` requests are validated by token as in
+  v4 (Echo v5 alone would reject them); cross-site stays rejected. A missing
+  token is now a 400 "Bad Request" wrapping the cause.
+- **HEAD on streaming handlers**: the router answers HEAD by running the GET
+  handler, and `Flush` is a no-op for HEAD, so a HEAD request to an SSE or
+  long-poll endpoint waits for the handler to finish. Register an explicit
+  `HEAD` route for those endpoints.
+- **HEAD with gzip**: a HEAD response carries identity headers (no
+  `Content-Encoding: gzip`), unlike the gzipped GET.
+- **Response status under gzip**: read it in middleware with
+  `middleware.ResponseStatus(c, err)` rather than `c.Response()` (the gzip
+  writer defers `WriteHeader`); the scaffold `logging.go` does.
+- **Server timeouts**: `ReadHeaderTimeout` 10s and `IdleTimeout` 120s by
+  default; Read/WriteTimeout stay unset so SSE, websockets and long uploads
+  work (Echo v5's own `Start` would add a 30s `ReadTimeout`; hamr does not use
+  it). Change them with `server.WithHTTPServer(func(*http.Server))`.
