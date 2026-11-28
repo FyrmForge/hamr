@@ -11,11 +11,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	stripe "github.com/stripe/stripe-go/v86"
-	"github.com/stripe/stripe-go/v86/checkout/session"
-	"github.com/stripe/stripe-go/v86/coupon"
-	"github.com/stripe/stripe-go/v86/invoice"
-	"github.com/stripe/stripe-go/v86/subscription"
+	stripe "github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/checkout/session"
+	"github.com/stripe/stripe-go/v87/coupon"
+	"github.com/stripe/stripe-go/v87/invoice"
+	"github.com/stripe/stripe-go/v87/subscription"
 )
 
 // TestStripeMock_SubscriptionCheckout_CreatesSubscriptionAndInvoice drives

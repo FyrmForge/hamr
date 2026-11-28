@@ -5,10 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	stripe "github.com/stripe/stripe-go/v86"
-	"github.com/stripe/stripe-go/v86/checkout/session"
-	"github.com/stripe/stripe-go/v86/invoice"
-	"github.com/stripe/stripe-go/v86/subscription"
+	stripe "github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/checkout/session"
+	"github.com/stripe/stripe-go/v87/invoice"
+	"github.com/stripe/stripe-go/v87/subscription"
 )
 
 // TestStripeMock_Checkout_CustomerAndPriceRefs: a session that references an

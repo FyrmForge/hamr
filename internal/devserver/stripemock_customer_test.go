@@ -7,10 +7,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	stripe "github.com/stripe/stripe-go/v86"
-	"github.com/stripe/stripe-go/v86/customer"
-	"github.com/stripe/stripe-go/v86/price"
-	"github.com/stripe/stripe-go/v86/product"
+	stripe "github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/customer"
+	"github.com/stripe/stripe-go/v87/price"
+	"github.com/stripe/stripe-go/v87/product"
 )
 
 // TestStripeMock_Customer_RoundTrip creates, retrieves, lists by email and

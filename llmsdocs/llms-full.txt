@@ -3031,7 +3031,7 @@ prevent re-use from a stale browser tab.
 `internal/devserver/stripemock.go` must equal `stripe.APIVersion` from the
 SDK in `go.mod`. A CI test (`TestStripeAPIVersionMatchesSDK`) enforces the
 link, so a `stripe-go` bump fails the build until the constant is bumped in
-lockstep. Current pinned value: `2026-08-26.dahlia` (matches `stripe-go/v86`).
+lockstep. Current pinned value: `2026-11-18.endive` (matches `stripe-go/v87`).
 
 **CSRF guard.** Outcome-recording POST rejects requests whose `Origin`
 header is set and doesn't match the request's `Host`. Requests without an

@@ -10,10 +10,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	stripe "github.com/stripe/stripe-go/v86"
-	"github.com/stripe/stripe-go/v86/checkout/session"
-	"github.com/stripe/stripe-go/v86/coupon"
-	"github.com/stripe/stripe-go/v86/promotioncode"
+	stripe "github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/checkout/session"
+	"github.com/stripe/stripe-go/v87/coupon"
+	"github.com/stripe/stripe-go/v87/promotioncode"
 )
 
 // TestStripeMock_Coupon_RoundTrip creates, retrieves, lists and deletes a

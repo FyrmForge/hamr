@@ -166,7 +166,7 @@ func (m *StripeMock) webhookHTTP() *http.Client {
 //	{
 //	  "id":         "evt_test_<hex>",
 //	  "object":     "event",
-//	  "api_version":"2026-08-26.dahlia",
+//	  "api_version":"2026-11-18.endive",
 //	  "created":    <unix>,
 //	  "type":       "<event type>",
 //	  "livemode":   false,

@@ -634,7 +634,7 @@ The mock pins to a specific Stripe API version via a constant in
 `stripe.APIVersion` from the SDK in `go.mod`, so a `stripe-go` bump fails CI
 unless the constant is bumped in lockstep.
 
-Current pinned version: **`2026-08-26.dahlia`** (matches `stripe-go/v86`).
+Current pinned version: **`2026-11-18.endive`** (matches `stripe-go/v87`).
 
 ## Config
 

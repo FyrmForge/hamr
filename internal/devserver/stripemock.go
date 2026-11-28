@@ -72,9 +72,9 @@ func (m *StripeMock) fireEventAsync(eventType string, object map[string]any, log
 }
 
 // stripeAPIVersion is the Stripe API version this mock emits responses for.
-// MUST match stripe-go/v86's stripe.APIVersion constant. CI test enforces
+// MUST match stripe-go/v87's stripe.APIVersion constant. CI test enforces
 // the link so a stripe-go bump cannot land without bumping this string.
-const stripeAPIVersion = "2026-08-26.dahlia"
+const stripeAPIVersion = "2026-11-18.endive"
 
 // StripeMock is a dev-only in-memory Stripe backend. Routes implement enough
 // of /v1/* for stripe-go to round-trip CheckoutSession create/retrieve.

@@ -80,6 +80,18 @@ the TL;DR on top of it.
 
 ### Changed
 
+- **Breaking for `hamr dev` Stripe mock:** stripe-go v86.4.2 -> v87.2.0. The
+  dev Stripe mock now speaks API version `2026-11-18.endive` (release train
+  dahlia -> endive). `webhook.ConstructEvent` rejects events from a different
+  train, so apps still on stripe-go v86 get webhook signature/version errors
+  from the mock under `hamr dev` until they upgrade. Scaffolds pin v87.
+  Upgrade: `go get github.com/stripe/stripe-go/v87@latest`, rewrite imports
+  `stripe-go/v86` -> `stripe-go/v87`, remove `Configurations` from
+  `V2CoreAccountLinkCreateUseCaseAccountOnboardingParams` and
+  `PaymentMethodTypes` from `CheckoutSessionParams` if you use them
+  (decimal fields are now `shopspring/decimal`), then `go mod tidy`. Needs
+  Go 1.24+.
+
 - **templ v0.3.1100 -> v0.3.1118.** Scaffolds pin it via
   `generator.TemplVersion` (`internal/cli/generator/project.go`), so new
   projects get v0.3.1118 in `go.mod`; existing projects must bump the `templ`

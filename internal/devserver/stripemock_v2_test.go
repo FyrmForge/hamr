@@ -14,7 +14,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	stripe "github.com/stripe/stripe-go/v86"
+	stripe "github.com/stripe/stripe-go/v87"
 )
 
 // These tests drive the mock through stripe.Client — the namespaced client
@@ -153,9 +153,8 @@ func TestStripeMock_V2Account_CreateRetrieveAndLink(t *testing.T) {
 		UseCase: &stripe.V2CoreAccountLinkCreateUseCaseParams{
 			Type: stripe.String("account_onboarding"),
 			AccountOnboarding: &stripe.V2CoreAccountLinkCreateUseCaseAccountOnboardingParams{
-				Configurations: stripe.StringSlice([]string{"recipient"}),
-				ReturnURL:      stripe.String("http://app.test/seller/stripe/return"),
-				RefreshURL:     stripe.String("http://app.test/seller/stripe/refresh"),
+				ReturnURL:  stripe.String("http://app.test/seller/stripe/return"),
+				RefreshURL: stripe.String("http://app.test/seller/stripe/refresh"),
 			},
 		},
 	})
@@ -185,9 +184,8 @@ func TestStripeMock_V2Onboarding_ThinEventsAndTransferGate(t *testing.T) {
 		UseCase: &stripe.V2CoreAccountLinkCreateUseCaseParams{
 			Type: stripe.String("account_onboarding"),
 			AccountOnboarding: &stripe.V2CoreAccountLinkCreateUseCaseAccountOnboardingParams{
-				Configurations: stripe.StringSlice([]string{"recipient"}),
-				ReturnURL:      stripe.String("http://app.test/seller/stripe/return"),
-				RefreshURL:     stripe.String("http://app.test/seller/stripe/refresh"),
+				ReturnURL:  stripe.String("http://app.test/seller/stripe/return"),
+				RefreshURL: stripe.String("http://app.test/seller/stripe/refresh"),
 			},
 		},
 	})

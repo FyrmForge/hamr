@@ -10,9 +10,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	stripe "github.com/stripe/stripe-go/v86"
-	portalconfig "github.com/stripe/stripe-go/v86/billingportal/configuration"
-	portalsession "github.com/stripe/stripe-go/v86/billingportal/session"
+	stripe "github.com/stripe/stripe-go/v87"
+	portalconfig "github.com/stripe/stripe-go/v87/billingportal/configuration"
+	portalsession "github.com/stripe/stripe-go/v87/billingportal/session"
 )
 
 // TestStripeMock_Portal_CancelAndKeep drives the hosted portal the way an

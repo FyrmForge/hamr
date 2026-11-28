@@ -9,10 +9,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	stripe "github.com/stripe/stripe-go/v86"
-	"github.com/stripe/stripe-go/v86/account"
-	"github.com/stripe/stripe-go/v86/paymentintent"
-	"github.com/stripe/stripe-go/v86/refund"
+	stripe "github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/account"
+	"github.com/stripe/stripe-go/v87/paymentintent"
+	"github.com/stripe/stripe-go/v87/refund"
 )
 
 // TestStripeMock_CreateRefund_FullByPaymentIntent exercises the most common

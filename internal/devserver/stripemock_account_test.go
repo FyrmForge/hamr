@@ -14,10 +14,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	stripe "github.com/stripe/stripe-go/v86"
-	"github.com/stripe/stripe-go/v86/account"
-	"github.com/stripe/stripe-go/v86/accountlink"
-	"github.com/stripe/stripe-go/v86/webhook"
+	stripe "github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/account"
+	"github.com/stripe/stripe-go/v87/accountlink"
+	"github.com/stripe/stripe-go/v87/webhook"
 )
 
 // TestStripeMock_CreateAccount_RoundTripsThroughStripeGo asserts the create
