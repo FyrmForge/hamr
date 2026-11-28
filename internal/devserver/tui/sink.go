@@ -5,7 +5,7 @@ import (
 	"io"
 	"sync"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // LogLineMsg carries one fully-formed line from a subprocess or the dev

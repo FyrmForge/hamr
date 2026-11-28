@@ -80,6 +80,12 @@ the TL;DR on top of it.
 
 ### Changed
 
+- **Charm TUI libraries v1 -> v2.** bubbletea v1.3.10 -> v2.2.0, lipgloss
+  v1.1.0 -> v2.1.1, bubbles v1.0.0 -> v2.2.2, huh v1.0.0 -> v2.0.3 (new import
+  paths `charm.land/<lib>/v2`). Internal only: they drive the `hamr dev` TUI and
+  the `hamr new`/`setup`/`add` prompts; generated apps are unaffected. Manual
+  check: `hamr dev` keys, mouse drag-select and wheel scroll, `/` search, resize,
+  light and dark terminal colours, and the `hamr new`/`setup` wizard.
 - **Scaffold template refresh.** `rustfs/rustfs` 1.0.4 -> 1.0.7 in the compose
   file; the commented CI Postgres service is `postgres:18-alpine` (matches
   compose); the CI `golangci-lint-action` step pins `version: v2.14`; the

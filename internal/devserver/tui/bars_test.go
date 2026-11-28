@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"charm.land/lipgloss/v2"
 	"github.com/FyrmForge/hamr/internal/devserver"
-	"github.com/charmbracelet/lipgloss"
 )
 
 // TestModel_Bars_TruncateOverflowingLeftCluster guards the bar-overflow bug:

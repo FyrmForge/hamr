@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/huh/v2"
 	"github.com/FyrmForge/hamr/internal/devserver"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/huh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -300,7 +300,7 @@ func pressDown(t *testing.T, f huh.Field) {
 	t.Helper()
 	f = f.WithKeyMap(huh.NewDefaultKeyMap())
 	f.Init()
-	_, _ = f.Update(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = f.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 }
 
 // The access selects are driven directly rather than through the form, so the

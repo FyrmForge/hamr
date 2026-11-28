@@ -4,17 +4,20 @@
 // updates between the two.
 package tui
 
-import "github.com/charmbracelet/lipgloss"
+import (
+	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/compat"
+)
 
 var (
-	colorDim    = lipgloss.AdaptiveColor{Light: "#777777", Dark: "#888888"}
-	colorAccent = lipgloss.AdaptiveColor{Light: "#1f6feb", Dark: "#58a6ff"}
+	colorDim    = compat.AdaptiveColor{Light: lipgloss.Color("#777777"), Dark: lipgloss.Color("#888888")}
+	colorAccent = compat.AdaptiveColor{Light: lipgloss.Color("#1f6feb"), Dark: lipgloss.Color("#58a6ff")}
 	colorOK     = lipgloss.Color("#3fb950")
 	colorWarn   = lipgloss.Color("#d29922")
 	colorErr    = lipgloss.Color("#f85149")
 
 	statusBarBG = lipgloss.Color("#161b22")
-	statusBarFG = lipgloss.AdaptiveColor{Light: "#000000", Dark: "#c9d1d9"}
+	statusBarFG = compat.AdaptiveColor{Light: lipgloss.Color("#000000"), Dark: lipgloss.Color("#c9d1d9")}
 
 	statusBarStyle = lipgloss.NewStyle().
 			Background(statusBarBG).

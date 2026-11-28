@@ -3,6 +3,8 @@ package tui
 import (
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestSearch_StartsClosed(t *testing.T) {
@@ -447,7 +449,7 @@ func TestRenderedLines_FilterOnlyEmitsMatchedLines(t *testing.T) {
 	if len(lines) != 2 {
 		t.Fatalf("expected 2 emitted lines, got %d (%v)", len(lines), lines)
 	}
-	if !strings.Contains(lines[0], "got an error here") || !strings.Contains(lines[1], "another error") {
+	if !strings.Contains(ansi.Strip(lines[0]), "got an error here") || !strings.Contains(ansi.Strip(lines[1]), "another error") {
 		t.Fatalf("filtered output content wrong: %v", lines)
 	}
 	// Buffer indices should map back to the matched lines' positions.

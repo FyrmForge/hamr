@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/FyrmForge/hamr/internal/devserver"
-	"github.com/charmbracelet/bubbles/key"
-	"github.com/charmbracelet/bubbles/viewport"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -308,15 +308,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.height = msg.Height
 		viewportH := max(msg.Height-chromeRows, 1)
 		if !m.ready {
-			m.view = viewport.New(msg.Width, viewportH)
+			m.view = viewport.New(viewport.WithWidth(msg.Width), viewport.WithHeight(viewportH))
 			m.view.KeyMap = scrollKeyMap()
 			m.setViewContent(strings.Join(m.currentLogs(), "\n"))
 			m.view.GotoBottom()
 			m.ready = true
 		} else {
 			atBottom := m.view.AtBottom()
-			m.view.Width = msg.Width
-			m.view.Height = viewportH
+			m.view.SetWidth(msg.Width)
+			m.view.SetHeight(viewportH)
 			m.refreshViewport()
 			if atBottom {
 				m.view.GotoBottom()
@@ -405,33 +405,42 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.appendMCPLog(msg.line)
 		return m, nil
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		return m.handleKey(msg)
 
-	case tea.MouseMsg:
+	case tea.MouseReleaseMsg:
 		// Release ends an in-flight drag regardless of modal state, so a
 		// modal opening mid-drag can't leave the drag stuck active.
-		if msg.Action == tea.MouseActionRelease {
-			m.endDrag()
+		m.endDrag()
+		return m, nil
+
+	case tea.MouseClickMsg:
+		// Modal overlays own input — a click under a modal would otherwise
+		// start a selection in the log pane behind it.
+		if m.help.active() || m.palette.active() || !m.ready {
+			return m, nil
 		}
+		// Left button press starts a drag (with modifier semantics).
+		if msg.Button == tea.MouseLeft {
+			return m, m.startDrag(msg)
+		}
+		return m, nil
+
+	case tea.MouseMotionMsg:
+		if m.help.active() || m.palette.active() || !m.ready {
+			return m, nil
+		}
+		// Left-button motion extends the drag.
+		if msg.Button == tea.MouseLeft {
+			return m, m.continueDrag(msg)
+		}
+		return m, nil
+
+	case tea.MouseWheelMsg:
 		// Modal overlays own input — wheel under a modal would otherwise
 		// scroll the log pane behind it, which is disorienting.
-		if m.help.active() || m.palette.active() {
+		if m.help.active() || m.palette.active() || !m.ready {
 			return m, nil
-		}
-		if !m.ready {
-			return m, nil
-		}
-		// Left button: press starts a drag (with modifier semantics),
-		// motion extends. Wheel and other buttons fall through to the
-		// viewport for normal scroll handling.
-		if msg.Button == tea.MouseButtonLeft {
-			switch msg.Action {
-			case tea.MouseActionPress:
-				return m, m.startDrag(msg)
-			case tea.MouseActionMotion:
-				return m, m.continueDrag(msg)
-			}
 		}
 		var cmd tea.Cmd
 		m.view, cmd = m.view.Update(msg)
@@ -443,7 +452,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 
 	// Help is the outermost modal — always closeable on any key, never
@@ -671,7 +680,7 @@ func (m *Model) runBinding(key string) (tea.Cmd, bool) {
 // sync — bubbletea's viewport doesn't soft-wrap, so without this long
 // log lines get clipped at the right edge.
 func (m *Model) setViewContent(content string) {
-	m.view.SetContent(wrapForView(content, m.view.Width))
+	m.view.SetContent(wrapForView(content, m.view.Width()))
 }
 
 // appendCapped pushes a line into a bounded buffer, dropping the oldest
@@ -888,7 +897,7 @@ func (m *Model) refreshViewport() {
 	atBottom := m.view.AtBottom()
 	perLine, bufferIx := m.renderedLines()
 	sel := m.activeSelection()
-	content := renderWithSelection(perLine, bufferIx, sel, m.view.Width)
+	content := renderWithSelection(perLine, bufferIx, sel, m.view.Width())
 	m.view.SetContent(content)
 	if atBottom && !m.activeSearch().active() && !sel.hasAny() {
 		m.view.GotoBottom()
@@ -952,30 +961,28 @@ func identityIndex(n int) []int {
 // start navigating instead of being treated as more query input;
 // matches are already there. Esc cancels; Ctrl+C still quits the dev
 // server. Other control keys are intentional no-ops.
-func (m *Model) handleSearchPrompt(s *searchState, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch msg.Type {
-	case tea.KeyCtrlC:
+func (m *Model) handleSearchPrompt(s *searchState, msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "ctrl+c":
 		m.hotkeys.Send(devserver.HotkeyQuit)
 		return m, nil
-	case tea.KeyEnter:
+	case "enter":
 		s.commit(m.currentLogs())
 		m.refreshViewport()
 		m.onSearchCursorChange()
 		return m, nil
-	case tea.KeyEsc:
+	case "esc":
 		s.cancel()
 		m.refreshViewport()
 		return m, nil
-	case tea.KeyBackspace:
+	case "backspace":
 		s.backspace()
 		m.applyLiveSearch(s)
 		return m, nil
-	case tea.KeySpace:
-		s.appendRune(' ')
-		m.applyLiveSearch(s)
-		return m, nil
-	case tea.KeyRunes:
-		for _, r := range msg.Runes {
+	}
+	// Typed text (space included); control and named keys carry no Text.
+	if msg.Text != "" {
+		for _, r := range msg.Text {
 			if r >= 0x20 && r != 0x7f {
 				s.appendRune(r)
 			}
@@ -997,7 +1004,7 @@ func (m *Model) applyLiveSearch(s *searchState) {
 	if !m.ready || len(s.matches) == 0 {
 		return
 	}
-	target := max(m.matchVisualRow()-m.view.Height/2, 0)
+	target := max(m.matchVisualRow()-m.view.Height()/2, 0)
 	m.view.SetYOffset(target)
 }
 
@@ -1015,7 +1022,7 @@ func (m *Model) onSearchCursorChange() {
 	if !s.active() || len(s.matches) == 0 {
 		return
 	}
-	target := max(m.matchVisualRow()-m.view.Height/2, 0)
+	target := max(m.matchVisualRow()-m.view.Height()/2, 0)
 	m.view.SetYOffset(target)
 }
 
@@ -1028,7 +1035,7 @@ func (m *Model) onSearchCursorChange() {
 func (m *Model) matchVisualRow() int {
 	perLine, bufferIx := m.renderedLines()
 	target := m.activeSearch().currentMatch().line
-	width := m.view.Width
+	width := m.view.Width()
 	row := 0
 	for pos, bi := range bufferIx {
 		if bi == target {
@@ -1159,7 +1166,7 @@ func (m *Model) rangeVisibleSet() map[int]bool {
 	return vis
 }
 
-func (m *Model) startDrag(msg tea.MouseMsg) tea.Cmd {
+func (m *Model) startDrag(msg tea.MouseClickMsg) tea.Cmd {
 	if msg.Y < 1 || msg.Y >= m.height-1 {
 		return nil
 	}
@@ -1169,15 +1176,15 @@ func (m *Model) startDrag(msg tea.MouseMsg) tea.Cmd {
 	}
 	sel := m.activeSelection()
 	switch {
-	case msg.Shift:
+	case msg.Mod.Contains(tea.ModShift):
 		sel.clickRange(line, m.rangeVisibleSet())
-	case msg.Ctrl:
+	case msg.Mod.Contains(tea.ModCtrl):
 		sel.clickToggle(line)
 	default:
 		sel.clickPlain(line)
 	}
 	m.refreshViewport()
-	m.drag = dragState{active: true, extend: !msg.Ctrl, lastY: msg.Y}
+	m.drag = dragState{active: true, extend: !msg.Mod.Contains(tea.ModCtrl), lastY: msg.Y}
 	return m.startAutoScroll()
 }
 
@@ -1186,7 +1193,7 @@ func (m *Model) startDrag(msg tea.MouseMsg) tea.Cmd {
 // the cursor (clamped to the topmost/bottommost visible line when the
 // cursor is past the edge). Ctrl drags are no-ops — the ctrl gesture
 // is a single-line toggle, not a range.
-func (m *Model) continueDrag(msg tea.MouseMsg) tea.Cmd {
+func (m *Model) continueDrag(msg tea.MouseMotionMsg) tea.Cmd {
 	if !m.drag.active || !m.drag.extend {
 		return nil
 	}
@@ -1221,13 +1228,13 @@ func (m *Model) tickDrag() tea.Cmd {
 			m.drag.ticking = false
 			return nil
 		}
-		m.view.SetYOffset(m.view.YOffset - 1)
+		m.view.SetYOffset(m.view.YOffset() - 1)
 	case 1:
 		if m.view.AtBottom() {
 			m.drag.ticking = false
 			return nil
 		}
-		m.view.SetYOffset(m.view.YOffset + 1)
+		m.view.SetYOffset(m.view.YOffset() + 1)
 	default:
 		m.drag.ticking = false
 		return nil
@@ -1319,13 +1326,13 @@ func (m *Model) lineAtScreenY(y int, clampPastEnd bool) int {
 	var visualRow int
 	switch {
 	case y < 1:
-		visualRow = m.view.YOffset
+		visualRow = m.view.YOffset()
 	case y >= m.height-1:
-		visualRow = m.view.YOffset + m.view.Height - 1
+		visualRow = m.view.YOffset() + m.view.Height() - 1
 	default:
-		visualRow = (y - 1) + m.view.YOffset
+		visualRow = (y - 1) + m.view.YOffset()
 	}
-	pos := visualRowToLine(perLine, m.view.Width, visualRow)
+	pos := visualRowToLine(perLine, m.view.Width(), visualRow)
 	if pos < 0 || pos >= len(bufferIx) {
 		if !clampPastEnd {
 			return -1
@@ -1494,20 +1501,15 @@ func (m *Model) dispatchRun(target string) tea.Cmd {
 	}
 }
 
-// printableRune extracts a single printable rune from a tea.KeyMsg if
+// printableRune extracts a single printable rune from a tea.KeyPressMsg if
 // the key represents a typed character. Control keys, function keys,
 // and named keys (esc/enter/etc.) return 0. Used by the command palette to
 // append to its query without having to special-case every key string.
-func printableRune(msg tea.KeyMsg) rune {
-	switch msg.Type {
-	case tea.KeyRunes:
-		for _, r := range msg.Runes {
-			if r >= 0x20 && r != 0x7f {
-				return r
-			}
+func printableRune(msg tea.KeyPressMsg) rune {
+	for _, r := range msg.Text {
+		if r >= 0x20 && r != 0x7f {
+			return r
 		}
-	case tea.KeySpace:
-		return ' '
 	}
 	return 0
 }
@@ -1528,7 +1530,16 @@ func makefileExists() bool {
 }
 
 // View implements tea.Model.
-func (m *Model) View() string {
+func (m *Model) View() tea.View {
+	v := tea.NewView(m.render())
+	v.AltScreen = true
+	v.MouseMode = tea.MouseModeCellMotion
+	return v
+}
+
+// render builds the frame as a plain string; View wraps it with the
+// alt-screen and mouse settings v2 moved from program options to the view.
+func (m *Model) render() string {
 	if !m.ready {
 		return ""
 	}

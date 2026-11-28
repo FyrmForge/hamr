@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/huh/v2"
 	"github.com/FyrmForge/hamr/internal/cli/generator"
 	"github.com/FyrmForge/hamr/internal/devserver"
 	"github.com/FyrmForge/hamr/internal/scaffold"
-	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 )
 

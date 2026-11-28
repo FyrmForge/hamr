@@ -885,8 +885,8 @@ docs/
 | `golang.org/x/crypto` | auth | Argon2id |
 | `aws/aws-sdk-go-v2` | storage | S3 |
 | `spf13/cobra` | cmd/hamr | CLI framework |
-| `charmbracelet/bubbletea` | internal/cli | Interactive prompts |
-| `charmbracelet/lipgloss` | internal/cli | CLI styling |
+| `charm.land/bubbletea/v2` | internal/cli | Interactive prompts |
+| `charm.land/lipgloss/v2` | internal/cli | CLI styling |
 | `go-rod/rod` | e2e | Headless browser automation |
 | `testcontainers/testcontainers-go` | generated e2e | Container orchestration for E2E tests |
 

@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/charmbracelet/bubbles/viewport"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
 )
 
 func newReadyModelForScroll(height int, lines int) *Model {
 	m := NewModel(NewHotkeySource())
 	m.ready = true
-	m.view = viewport.New(80, height)
+	m.view = viewport.New(viewport.WithWidth(80), viewport.WithHeight(height))
 	m.view.KeyMap = scrollKeyMap()
 	for i := range lines {
 		m.hamrLogs = append(m.hamrLogs, fmt.Sprintf("line %d", i))
@@ -47,7 +47,7 @@ func TestModel_RefreshViewportDoesNotYankWhenScrolledUp(t *testing.T) {
 	if m.view.AtBottom() {
 		t.Fatal("new logs should not yank viewport to bottom when user scrolled up")
 	}
-	if got := m.view.YOffset; got != 0 {
+	if got := m.view.YOffset(); got != 0 {
 		t.Fatalf("expected y offset to stay pinned at top, got %d", got)
 	}
 }
@@ -59,7 +59,7 @@ func TestModel_EnterJumpsBackToBottom(t *testing.T) {
 		t.Fatal("setup: expected viewport scrolled away from bottom")
 	}
 
-	got, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	got, _ := m.handleKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = got.(*Model)
 
 	if !m.view.AtBottom() {
@@ -75,7 +75,7 @@ func TestModel_FollowResumesAfterScrollUpAndEnter(t *testing.T) {
 	m := newReadyModelForScroll(4, 8)
 	m.view.SetYOffset(0)
 
-	got, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	got, _ := m.handleKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = got.(*Model)
 	if !m.view.AtBottom() {
 		t.Fatal("setup: enter should put viewport at bottom")
@@ -84,7 +84,7 @@ func TestModel_FollowResumesAfterScrollUpAndEnter(t *testing.T) {
 	m.appendHamrLog("line 8")
 
 	if !m.view.AtBottom() {
-		t.Fatalf("expected follow to resume after enter; YOffset=%d", m.view.YOffset)
+		t.Fatalf("expected follow to resume after enter; YOffset=%d", m.view.YOffset())
 	}
 }
 
@@ -95,23 +95,23 @@ func TestModel_FollowResumesAfterArrowScrollAndEnter(t *testing.T) {
 	m := newReadyModelForScroll(4, 8)
 
 	for range 6 {
-		got, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyUp})
+		got, _ := m.handleKey(tea.KeyPressMsg{Code: tea.KeyUp})
 		m = got.(*Model)
 	}
 	if m.view.AtBottom() {
 		t.Fatal("setup: expected arrow-up to leave viewport off the bottom")
 	}
 
-	got, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	got, _ := m.handleKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = got.(*Model)
 	if !m.view.AtBottom() {
-		t.Fatalf("enter should land at bottom; YOffset=%d", m.view.YOffset)
+		t.Fatalf("enter should land at bottom; YOffset=%d", m.view.YOffset())
 	}
 
 	for i := range 5 {
 		m.appendHamrLog(fmt.Sprintf("after %d", i))
 		if !m.view.AtBottom() {
-			t.Fatalf("follow broke after %d new lines; YOffset=%d", i+1, m.view.YOffset)
+			t.Fatalf("follow broke after %d new lines; YOffset=%d", i+1, m.view.YOffset())
 		}
 	}
 }
@@ -135,10 +135,10 @@ func TestModel_FollowDoesNotResumeAfterEnterWhileSearchActive(t *testing.T) {
 	m.refreshViewport()
 
 	m.view.SetYOffset(0)
-	got, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	got, _ := m.handleKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = got.(*Model)
 	if !m.view.AtBottom() {
-		t.Fatalf("enter should jump to bottom; YOffset=%d", m.view.YOffset)
+		t.Fatalf("enter should jump to bottom; YOffset=%d", m.view.YOffset())
 	}
 
 	m.appendHamrLog("line 8")
@@ -146,7 +146,7 @@ func TestModel_FollowDoesNotResumeAfterEnterWhileSearchActive(t *testing.T) {
 	// With an active search, a new log must NOT yank the viewport back to the
 	// bottom — the user is reading search results.
 	if m.view.AtBottom() {
-		t.Fatalf("follow must not resume after Enter while search is active; YOffset=%d", m.view.YOffset)
+		t.Fatalf("follow must not resume after Enter while search is active; YOffset=%d", m.view.YOffset())
 	}
 }
 
@@ -158,23 +158,23 @@ func TestModel_FollowResumesAfterWheelScrollAndEnter(t *testing.T) {
 
 	for range 6 {
 		var cmd tea.Cmd
-		m.view, cmd = m.view.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp, Action: tea.MouseActionPress})
+		m.view, cmd = m.view.Update(tea.MouseWheelMsg{Button: tea.MouseWheelUp})
 		_ = cmd
 	}
 	if m.view.AtBottom() {
 		t.Fatal("setup: expected wheel-up to leave viewport off the bottom")
 	}
 
-	got, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	got, _ := m.handleKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = got.(*Model)
 	if !m.view.AtBottom() {
-		t.Fatalf("enter should land at bottom; YOffset=%d", m.view.YOffset)
+		t.Fatalf("enter should land at bottom; YOffset=%d", m.view.YOffset())
 	}
 
 	for i := range 5 {
 		m.appendHamrLog(fmt.Sprintf("after %d", i))
 		if !m.view.AtBottom() {
-			t.Fatalf("follow broke after %d new lines; YOffset=%d", i+1, m.view.YOffset)
+			t.Fatalf("follow broke after %d new lines; YOffset=%d", i+1, m.view.YOffset())
 		}
 	}
 }
@@ -247,7 +247,7 @@ func TestModel_SearchScroll_AccountsForWrappedRows(t *testing.T) {
 	m.ready = true
 	m.width = 10
 	m.height = 6
-	m.view = viewport.New(10, 4) // width 10 forces wrapping
+	m.view = viewport.New(viewport.WithWidth(10), viewport.WithHeight(4)) // width 10 forces wrapping
 
 	long := "xxxxxxxxxxxxxxxxxxxxxxxxxxxx" // 28 chars → 3 visual rows at width 10
 	for range 5 {
@@ -268,7 +268,7 @@ func TestModel_SearchScroll_AccountsForWrappedRows(t *testing.T) {
 	if vr <= 5 {
 		t.Fatalf("expected wrapped match visual row > buffer index 5, got %d", vr)
 	}
-	top, bottom := m.view.YOffset, m.view.YOffset+m.view.Height
+	top, bottom := m.view.YOffset(), m.view.YOffset()+m.view.Height()
 	if vr < top || vr >= bottom {
 		t.Fatalf("match visual row %d must be visible in viewport [%d,%d)", vr, top, bottom)
 	}

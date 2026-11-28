@@ -4,8 +4,8 @@ import (
 	"context"
 	"io"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/FyrmForge/hamr/internal/devserver"
-	tea "github.com/charmbracelet/bubbletea"
 )
 
 // Runtime bundles the bubbletea program with the adapters the dev runner
@@ -43,8 +43,6 @@ func NewRuntime() *Runtime {
 
 	prog := tea.NewProgram(
 		model,
-		tea.WithAltScreen(),
-		tea.WithMouseCellMotion(),
 	)
 	sink.Bind(prog)
 

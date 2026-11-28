@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/FyrmForge/hamr/internal/devserver"
 )
@@ -55,8 +55,8 @@ func withoutMakefile(t *testing.T) {
 	t.Cleanup(func() { makefilePath = old })
 }
 
-func keyMsg(s string) tea.KeyMsg {
-	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)}
+func keyMsg(s string) tea.KeyPressMsg {
+	return tea.KeyPressMsg{Code: []rune(s)[0], Text: s}
 }
 
 func TestPalette_MPrefillsMakeAndListsOnlyMake(t *testing.T) {
@@ -164,7 +164,7 @@ func TestPalette_SelectingHamrCommandRunsHotkey(t *testing.T) {
 	for _, r := range "toggle tunnel" {
 		m.handleKey(keyMsg(string(r)))
 	}
-	m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if m.palette.active() {
 		t.Fatal("palette should close on confirm")
 	}
@@ -185,7 +185,7 @@ func TestPalette_SelectingHelpOpensHelp(t *testing.T) {
 	for _, r := range "help" {
 		m.handleKey(keyMsg(string(r)))
 	}
-	m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.handleKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if m.palette.active() || !m.help.active() {
 		t.Fatalf("palette=%v help=%v", m.palette.active(), m.help.active())
 	}

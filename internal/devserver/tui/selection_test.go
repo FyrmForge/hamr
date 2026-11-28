@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 func sortedKeys(m map[int]bool) []int {
@@ -305,7 +305,7 @@ func splitFirstLine(s string) string {
 func TestModel_StartDragPlainSelectsLineAtClick(t *testing.T) {
 	m := newReadyModelForScroll(8, 8)
 	m.height = 10 // status row + 8 viewport rows + hint row
-	m.startDrag(tea.MouseMsg{Y: 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.startDrag(tea.MouseClickMsg{Y: 1, Button: tea.MouseLeft})
 
 	sel := m.activeSelection()
 	if got := sortedKeys(sel.lines); !reflect.DeepEqual(got, []int{0}) {
@@ -324,11 +324,11 @@ func TestModel_StartDragOutsideViewportIsIgnored(t *testing.T) {
 	m.height = 10
 
 	// Y=0 is the status bar row; Y=height-1 is the hint bar.
-	m.startDrag(tea.MouseMsg{Y: 0, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.startDrag(tea.MouseClickMsg{Y: 0, Button: tea.MouseLeft})
 	if m.drag.active {
 		t.Fatalf("press on status bar row must not arm drag")
 	}
-	m.startDrag(tea.MouseMsg{Y: 9, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.startDrag(tea.MouseClickMsg{Y: 9, Button: tea.MouseLeft})
 	if m.drag.active {
 		t.Fatalf("press on hint bar row must not arm drag")
 	}
@@ -337,8 +337,8 @@ func TestModel_StartDragOutsideViewportIsIgnored(t *testing.T) {
 func TestModel_ContinueDragExtendsRangeFromAnchor(t *testing.T) {
 	m := newReadyModelForScroll(8, 8)
 	m.height = 10
-	m.startDrag(tea.MouseMsg{Y: 1, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
-	m.continueDrag(tea.MouseMsg{Y: 4, Button: tea.MouseButtonLeft, Action: tea.MouseActionMotion})
+	m.startDrag(tea.MouseClickMsg{Y: 1, Button: tea.MouseLeft})
+	m.continueDrag(tea.MouseMotionMsg{Y: 4, Button: tea.MouseLeft})
 
 	got := sortedKeys(m.activeSelection().lines)
 	want := []int{0, 1, 2, 3}
@@ -350,7 +350,7 @@ func TestModel_ContinueDragExtendsRangeFromAnchor(t *testing.T) {
 func TestModel_CtrlPressDoesNotArmExtend(t *testing.T) {
 	m := newReadyModelForScroll(8, 8)
 	m.height = 10
-	m.startDrag(tea.MouseMsg{Y: 1, Ctrl: true, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.startDrag(tea.MouseClickMsg{Y: 1, Mod: tea.ModCtrl, Button: tea.MouseLeft})
 
 	if !m.drag.active {
 		t.Fatalf("ctrl press still arms drag (release-tracking)")
@@ -359,7 +359,7 @@ func TestModel_CtrlPressDoesNotArmExtend(t *testing.T) {
 		t.Fatalf("ctrl press must NOT enable extend — ctrl is a single-line toggle")
 	}
 	// Motion under ctrl should not extend the selection.
-	m.continueDrag(tea.MouseMsg{Y: 4, Ctrl: true, Button: tea.MouseButtonLeft, Action: tea.MouseActionMotion})
+	m.continueDrag(tea.MouseMotionMsg{Y: 4, Mod: tea.ModCtrl, Button: tea.MouseLeft})
 	got := sortedKeys(m.activeSelection().lines)
 	if !reflect.DeepEqual(got, []int{0}) {
 		t.Fatalf("ctrl drag must not extend, got %v", got)
@@ -369,7 +369,7 @@ func TestModel_CtrlPressDoesNotArmExtend(t *testing.T) {
 func TestModel_EndDragClearsState(t *testing.T) {
 	m := newReadyModelForScroll(8, 8)
 	m.height = 10
-	m.startDrag(tea.MouseMsg{Y: 2, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.startDrag(tea.MouseClickMsg{Y: 2, Button: tea.MouseLeft})
 
 	m.endDrag()
 	if m.drag.active || m.drag.extend || m.drag.lastY != 0 {
