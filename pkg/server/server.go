@@ -108,7 +108,7 @@ func New(opts ...Option) (*Server, error) {
 	// AllowOverwritingRoute keeps echo's default of re-registering a route.
 	e := echo.NewWithConfig(echo.Config{
 		Logger: slog.Default(),
-		Router: echo.NewRouter(echo.RouterConfig{AllowOverwritingRoute: true, AutoHandleHEAD: true}),
+		Router: headStatusRouter{echo.NewRouter(echo.RouterConfig{AllowOverwritingRoute: true, AutoHandleHEAD: true})},
 		// Controls how c.RealIP() derives the client IP, which is the default
 		// rate-limit key. Without trusted proxies this ignores X-Forwarded-For,
 		// closing the spoof-a-header-to-get-a-fresh-bucket bypass. Read through a
@@ -156,8 +156,11 @@ func New(opts ...Option) (*Server, error) {
 	})
 	e.Use(echoMw.Recover())
 	e.Use(echoMw.BodyLimit(maxBodyBytes))
+	// Long-lived streams (SSE, websockets) are exempt: the timeout would cancel
+	// their request context mid-stream.
 	e.Use(echoMw.ContextTimeoutWithConfig(echoMw.ContextTimeoutConfig{
 		Timeout: s.timeout,
+		Skipper: isLongLived,
 	}))
 	// Dev mode disables caching entirely: static URLs aren't fingerprinted
 	// in dev, so a cached stylesheet would survive rebuilds for its whole
@@ -221,6 +224,30 @@ func New(opts ...Option) (*Server, error) {
 		s.httpServerFn(s.srv)
 	}
 	return s, nil
+}
+
+// isLongLived reports whether the request is an SSE stream or a websocket
+// upgrade, which must outlive the request timeout.
+func isLongLived(c *echo.Context) bool {
+	h := c.Request().Header
+	return strings.Contains(strings.ToLower(h.Get("Accept")), "text/event-stream") ||
+		(strings.EqualFold(h.Get("Upgrade"), "websocket") &&
+			strings.Contains(strings.ToLower(h.Get("Connection")), "upgrade"))
+}
+
+// headStatusRouter puts a status recorder just inside echo's HEAD wrapper.
+// With AutoHandleHEAD echo wraps each GET route (group and route middleware
+// included) in a writer that buffers WriteHeader until the handler returns, so
+// the global recorder never sees the status that group- and route-level
+// middleware need. The inner recorder is registered as the outermost
+// route-level middleware, so it sits inside that wrapper.
+type headStatusRouter struct{ echo.Router }
+
+func (r headStatusRouter) Add(route echo.Route) (echo.RouteInfo, error) {
+	if route.Method == http.MethodGet {
+		route.Middlewares = append([]echo.MiddlewareFunc{middleware.RecordResponseStatus()}, route.Middlewares...)
+	}
+	return r.Router.Add(route)
 }
 
 // stripProxyKeywords removes the "cloudflare" and "railway" keywords

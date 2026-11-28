@@ -44,7 +44,7 @@ if err := srv.Start(); err != nil {
 Applied by `server.New` to every route:
 - Panic recovery
 - Max request body: 2MB (`WithMaxBodySize`)
-- Request timeout: 30s (`WithTimeout`)
+- Request timeout: 30s (`WithTimeout`; SSE and websocket requests exempt)
 - `Cache-Control`: immutable for fingerprinted `/static/` files, `max-age` for other static assets, `no-store, private` for dynamic responses; nothing cached in dev mode
 - Gzip (skipped for WebSocket upgrades; tune with `WithGzipConfig`)
 - HEAD requests are answered by the matching GET handler with no body; an app's own HEAD route takes precedence, and handlers see `Method == HEAD`

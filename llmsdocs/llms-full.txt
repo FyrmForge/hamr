@@ -336,7 +336,7 @@ func WithStaticDir(path string) Option                   // serve the static dir
 func WithStaticDistDir(path string) Option               // dist dir takes priority over the static dir
 func WithEmbeddedStatic(fsys fs.FS, prefix string) Option // serve from embed.FS
 func WithErrorHandler(h echo.HTTPErrorHandler) Option    // custom error handler
-func WithTimeout(d time.Duration) Option                 // request context timeout
+func WithTimeout(d time.Duration) Option                 // request context timeout (SSE and websocket requests exempt)
 func WithMaxBodySize(size string) Option                 // e.g. "2M", "500K"
 func WithShutdownTimeout(d time.Duration) Option         // graceful shutdown (default 10s)
 func WithGeneratedDir(dir string) Option                 // pre-rendered static pages dir

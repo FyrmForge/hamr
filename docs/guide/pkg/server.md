@@ -42,7 +42,7 @@ if err := srv.Start(); err != nil {
 | `WithStaticDistDir(path)` | — | Dist directory takes priority over static dir (layered serving) |
 | `WithEmbeddedStatic(fs, prefix)` | — | Serve static files from `embed.FS` |
 | `WithErrorHandler(h)` | — | Custom Echo error handler |
-| `WithTimeout(d)` | 30s | Request context timeout |
+| `WithTimeout(d)` | 30s | Request context timeout; SSE (`Accept: text/event-stream`) and websocket upgrades are exempt |
 | `WithMaxBodySize(size)` | `"2M"` | Max request body (`"500K"`, `"2M"`, etc.) |
 | `WithShutdownTimeout(d)` | 10s | Graceful shutdown timeout |
 | `WithHTTPServer(fn)` | `ReadHeaderTimeout` 10s, `IdleTimeout` 120s | Customise the `*http.Server` before start (e.g. `ReadTimeout`, `TLSConfig`); Read/WriteTimeout are unset so SSE, websockets and long uploads work |
@@ -239,7 +239,7 @@ Always on (no option):
 Enabled unless overridden:
 
 - Panic recovery (`middleware.Recover()`)
-- Request timeout: 30s
+- Request timeout: 30s (SSE and websocket requests exempt)
 - Max request body: 2MB
 - Security headers (dev mode disables these):
   - `X-Content-Type-Options: nosniff`

@@ -227,6 +227,15 @@ the TL;DR on top of it.
 
 ### Fixed
 
+- **HEAD status in group and route middleware.** Echo v5's HEAD handling
+  buffers `WriteHeader` inside the group/route chain, so group- and
+  route-level middleware (scaffold `Logging`, `Audit`) saw 200 for HEAD of a
+  302 or an erroring route while the client got 302/500. `server.New` now
+  installs a status recorder just inside that wrapper; `ResponseStatus` is
+  correct at global, group and route level.
+- **SSE and websockets outlive `WithTimeout`.** The 30s request-context
+  timeout cut SSE streams at exactly 30s. Requests with
+  `Accept: text/event-stream` and websocket upgrades now skip it.
 - **Response status under gzip (echo v5 regression).** With
   `Accept-Encoding: gzip`, middleware inside the compressor saw 200 /
   uncommitted for 303s, 204s, small bodies and HEAD, so `Audit`, `ErrorPages`

@@ -95,7 +95,9 @@ func WithHTTPServer(fn func(*http.Server)) Option {
 	return func(s *Server) { s.httpServerFn = fn }
 }
 
-// WithTimeout sets the request context timeout. Must be positive.
+// WithTimeout sets the request context timeout (default 30s). Must be positive.
+// Requests with Accept: text/event-stream and websocket upgrades are exempt so
+// long-lived streams are not cut off.
 func WithTimeout(d time.Duration) Option {
 	return func(s *Server) { s.timeout = d }
 }

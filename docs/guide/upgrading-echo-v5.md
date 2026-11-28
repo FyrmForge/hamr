@@ -258,4 +258,6 @@ its name, but the function type underneath now takes `*echo.Context`.
 - **Server timeouts**: `ReadHeaderTimeout` 10s and `IdleTimeout` 120s by
   default; Read/WriteTimeout stay unset so SSE, websockets and long uploads
   work (Echo v5's own `Start` would add a 30s `ReadTimeout`; hamr does not use
-  it). Change them with `server.WithHTTPServer(func(*http.Server))`.
+  it). Change them with `server.WithHTTPServer(func(*http.Server))`. The
+  request-context timeout (`server.WithTimeout`, 30s) skips SSE
+  (`Accept: text/event-stream`) and websocket upgrades, so streams are not cut.
