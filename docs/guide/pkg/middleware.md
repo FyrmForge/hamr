@@ -452,7 +452,11 @@ Middleware that runs after `next(c)` (logging, metrics, audit) must use
 `middleware.ResponseStatus(c, err)`, not `c.Response()`: Echo v5's gzip writer
 defers `WriteHeader`, so the raw response still says 200 for redirects, 204s,
 small bodies and HEAD. `server.New` installs `middleware.RecordResponseStatus()`
-right after gzip; add it yourself only if you build your own stack.
+right after gzip (and just inside echo's HEAD wrapper for GET routes); add it yourself only if you build your own stack.
+
+To ask whether the response has already started (headers sent or queued by gzip),
+use `middleware.ResponseCommitted(c)`, not `echo.UnwrapResponse(c.Response()).Committed`,
+which reports false under gzip.
 
 ## API Reference
 
@@ -460,6 +464,7 @@ right after gzip; add it yourself only if you build your own stack.
 // Response status
 func RecordResponseStatus() echo.MiddlewareFunc
 func ResponseStatus(c *echo.Context, err error) int
+func ResponseCommitted(c *echo.Context) bool
 
 // Error Pages
 type ErrorPage func(code int, message string) templ.Component

@@ -1067,6 +1067,7 @@ type PageOverride struct {
 func Page(code int, page ErrorPage) PageOverride
 func ErrorPages(defaultPage ErrorPage, overrides ...PageOverride) echo.MiddlewareFunc
 func ResponseStatus(c *echo.Context, err error) int // status the client got/will get; use after next(c), correct under gzip
+func ResponseCommitted(c *echo.Context) bool      // headers sent or queued by gzip/HEAD wrapper; use instead of Response().Committed
 func RecordResponseStatus() echo.MiddlewareFunc  // installed by server.New after gzip
 ```
 Per-group middleware that catches errors and renders error pages. Extracts

@@ -124,3 +124,34 @@ func TestServer_TimeoutSkipsSSE(t *testing.T) {
 	}
 }
 
+
+// ResponseCommitted is true after a write even when gzip or echo's HEAD
+// wrapper hold the header back, and false when nothing was written.
+func TestServer_ResponseCommitted(t *testing.T) {
+	var got bool
+	probe := func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			err := next(c)
+			got = middleware.ResponseCommitted(c)
+			return err
+		}
+	}
+	srv, err := server.New()
+	require.NoError(t, err)
+	g := srv.Group("/g", probe)
+	g.GET("/redir", func(c *echo.Context) error { return c.Redirect(http.StatusFound, "/x") })
+	g.GET("/err", func(c *echo.Context) error { return errors.New("boom") })
+
+	for _, m := range []string{http.MethodGet, http.MethodHead} {
+		for _, gz := range []bool{false, true} {
+			for p, want := range map[string]bool{"/redir": true, "/err": false} {
+				req := httptest.NewRequest(m, "/g"+p, nil)
+				if gz {
+					req.Header.Set("Accept-Encoding", "gzip")
+				}
+				srv.Echo().ServeHTTP(httptest.NewRecorder(), req)
+				assert.Equal(t, want, got, "%s %s gzip=%v", m, p, gz)
+			}
+		}
+	}
+}

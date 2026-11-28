@@ -110,6 +110,9 @@ the TL;DR on top of it.
 
 ### Added
 
+- **`middleware.ResponseCommitted(c)`.** Reports whether response headers
+  have been sent or queued, correct under gzip and HEAD (reading
+  `echo.UnwrapResponse(c.Response()).Committed` under-reports there).
 - **Morph swaps enabled by default in new scaffolds (idiomorph 0.3.0 ->
   0.8.0).** The layout loads `idiomorph.min.js` after htmx and puts
   `hx-ext="morph"` on `<body>`; `frontend/static/js/main.js` defines the

@@ -40,7 +40,7 @@ func ErrorPages(defaultPage ErrorPage, overrides ...PageOverride) echo.Middlewar
 				return nil
 			}
 
-			if responseCommitted(c) {
+			if ResponseCommitted(c) {
 				return err
 			}
 

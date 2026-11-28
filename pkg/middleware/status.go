@@ -63,9 +63,11 @@ func ResponseStatus(c *echo.Context, err error) int {
 	return status
 }
 
-// responseCommitted reports whether response headers have been sent (or
-// queued by an outer writer).
-func responseCommitted(c *echo.Context) bool {
+// ResponseCommitted reports whether response headers have been sent (or
+// queued by an outer writer such as gzip or echo's HEAD wrapper). Use it
+// instead of echo.UnwrapResponse(c.Response()).Committed, which under-reports
+// there. Falls back to that check when RecordResponseStatus is not installed.
+func ResponseCommitted(c *echo.Context) bool {
 	if rec, ok := c.Get(statusRecorderKey).(*statusRecorder); ok && rec.status != 0 {
 		return true
 	}

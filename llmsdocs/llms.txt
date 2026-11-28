@@ -366,7 +366,7 @@ SQLite connection + migrations, pure-Go (modernc.org/sqlite). Mirrors pkg/db's A
 
 ### middleware
 HTTP middleware for auth, CSRF, CORS, flash, security, RBAC, audit, rate limiting, error pages, locale.
-- Response status: `ResponseStatus(c, err)` (use in post-`next` middleware instead of `c.Response()`; correct under gzip; `RecordResponseStatus()` installed by `server.New`)
+- Response status: `ResponseStatus(c, err)` (use in post-`next` middleware instead of `c.Response()`; correct under gzip; `ResponseCommitted(c)` = headers sent/queued, also gzip-safe; `RecordResponseStatus()` installed by `server.New`)
 - Error Pages: `ErrorPages(defaultPage, overrides...)`, `Page(code, page)` — per-group error rendering
 - Auth: `NewBrowserAuth(sm, opts...)`, `Load()`, `RequireAuth()`, `RequireNotAuth()`
 - Subject: `GetSubjectID(c) string`, `GetSubject(c) any`, `TrustedSubject()` (unverified header; internal-only), `TrustedSubjectWithConfig(cfg)` (shared-secret/CIDR gated)

@@ -83,7 +83,7 @@ PostgreSQL (and SQLite) connection with retry + golang-migrate integration.
 ### `middleware`
 HTTP middleware. Most projects wire a subset of these in `cmd/site/main.go`.
 
-- **Response status**: `ResponseStatus(c, err)` in post-`next(c)` middleware instead of `c.Response()` (correct under gzip); `RecordResponseStatus()` is installed by `server.New`
+- **Response status**: `ResponseStatus(c, err)` in post-`next(c)` middleware instead of `c.Response()` (correct under gzip); `ResponseCommitted(c)` for "have headers been sent" (correct under gzip); `RecordResponseStatus()` is installed by `server.New`
 - **Error pages**: `ErrorPages(defaultPage, overrides...)`, `Page(code, page)` — per-group error rendering
 - **Auth**: `NewBrowserAuth(sm, opts...)`, `Load()`, `RequireAuth()`, `RequireNotAuth()`
 - **Subject**: `GetSubjectID(c)`, `GetSubject(c)`, `TrustedSubject()`
