@@ -28,7 +28,7 @@ func NewHandler() *handler {
     }
 }
 
-func (h *handler) Register(c echo.Context) error {
+func (h *handler) Register(c *echo.Context) error {
     var f RegisterForm
     if err := c.Bind(&f); err != nil {
         return echo.NewHTTPError(http.StatusBadRequest, "invalid form data")
@@ -212,7 +212,7 @@ For rules that need the Echo context (e.g. cross-field comparisons):
 
 ```go
 validate.Field("password_confirm", validate.Required).
-    WithCtx(func(c echo.Context, value string) string {
+    WithCtx(func(c *echo.Context, value string) string {
         if value != c.FormValue("password") {
             return "Passwords do not match"
         }
@@ -241,7 +241,7 @@ site.POST("/register/validate/:field", h.RegisterFormRules.ValidationHandler("fi
 Define once in the form helpers:
 
 ```go title="internal/web/components/form/helpers.go"
-func OOBValidator(c echo.Context, field, errMsg string) error {
+func OOBValidator(c *echo.Context, field, errMsg string) error {
     status := http.StatusOK
     if errMsg != "" {
         status = http.StatusUnprocessableEntity

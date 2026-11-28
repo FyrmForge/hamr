@@ -11,7 +11,7 @@ import (
 	"github.com/FyrmForge/hamr/pkg/auth"
 	"github.com/FyrmForge/hamr/pkg/ctx"
 	"github.com/FyrmForge/hamr/pkg/middleware"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -86,7 +86,7 @@ func testSubjectLoader(_ context.Context, subjectID string) (any, error) {
 // Helpers
 // ---------------------------------------------------------------------------
 
-func setupAuthTest(t *testing.T, token string) (*mockSessionStore, *auth.SessionManager, echo.Context, *httptest.ResponseRecorder) {
+func setupAuthTest(t *testing.T, token string) (*mockSessionStore, *auth.SessionManager, *echo.Context, *httptest.ResponseRecorder) {
 	t.Helper()
 
 	store := newMockStore()
@@ -133,7 +133,7 @@ func TestLoad_validSession(t *testing.T) {
 
 	var subjectID string
 	var subject any
-	handler := ba.Load()(func(c echo.Context) error {
+	handler := ba.Load()(func(c *echo.Context) error {
 		subjectID = middleware.GetSubjectID(c)
 		subject = middleware.GetSubject(c)
 		return c.String(http.StatusOK, "ok")
@@ -155,7 +155,7 @@ func TestLoad_noSubjectLoaderSetsIDOnly(t *testing.T) {
 
 	var subjectID string
 	var subject any
-	handler := ba.Load()(func(c echo.Context) error {
+	handler := ba.Load()(func(c *echo.Context) error {
 		subjectID = middleware.GetSubjectID(c)
 		subject = middleware.GetSubject(c)
 		return c.String(http.StatusOK, "ok")
@@ -173,7 +173,7 @@ func TestLoad_noCookie(t *testing.T) {
 	ba := newAuth(mgr)
 
 	var called bool
-	handler := ba.Load()(func(c echo.Context) error {
+	handler := ba.Load()(func(c *echo.Context) error {
 		called = true
 		return c.String(http.StatusOK, "ok")
 	})
@@ -191,7 +191,7 @@ func TestLoad_invalidSession(t *testing.T) {
 	ba := newAuth(mgr)
 
 	var called bool
-	handler := ba.Load()(func(c echo.Context) error {
+	handler := ba.Load()(func(c *echo.Context) error {
 		called = true
 		return c.String(http.StatusOK, "ok")
 	})
@@ -214,7 +214,7 @@ func TestLoad_subjectLoaderError(t *testing.T) {
 
 	ba := newAuth(mgr, middleware.WithSubjectLoader(testSubjectLoader))
 
-	handler := ba.Load()(func(c echo.Context) error {
+	handler := ba.Load()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -230,7 +230,7 @@ func TestLoad_validateSessionError(t *testing.T) {
 
 	ba := newAuth(mgr)
 
-	handler := ba.Load()(func(c echo.Context) error {
+	handler := ba.Load()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -251,7 +251,7 @@ func TestLoad_nilSubjectClearsAuthState(t *testing.T) {
 	ba := newAuth(mgr, middleware.WithSubjectLoader(testSubjectLoader))
 
 	var called bool
-	handler := ba.Load()(func(c echo.Context) error {
+	handler := ba.Load()(func(c *echo.Context) error {
 		called = true
 		return c.String(http.StatusOK, "ok")
 	})
@@ -277,7 +277,7 @@ func TestLoad_setsSessionKey(t *testing.T) {
 	ba := newAuth(mgr)
 
 	var session any
-	handler := ba.Load()(func(c echo.Context) error {
+	handler := ba.Load()(func(c *echo.Context) error {
 		s, ok := ctx.Get(c, ctx.SessionKey)
 		if ok {
 			session = s
@@ -302,7 +302,7 @@ func TestRequireAuth_redirectsWhenNoSubject(t *testing.T) {
 	_, mgr, c, rec := setupAuthTest(t, "")
 
 	ba := newAuth(mgr)
-	handler := ba.RequireAuth()(func(c echo.Context) error {
+	handler := ba.RequireAuth()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -320,14 +320,14 @@ func TestRequireAuth_passesWhenSubject(t *testing.T) {
 	ba := newAuth(mgr, middleware.WithSubjectLoader(testSubjectLoader))
 
 	// Run Load first to populate ctx.
-	load := ba.Load()(func(c echo.Context) error { return nil })
+	load := ba.Load()(func(c *echo.Context) error { return nil })
 	require.NoError(t, load(c))
 
 	// Fresh recorder so RequireAuth assertions aren't tainted by Load.
 	rec2 := httptest.NewRecorder()
-	c.SetResponse(echo.NewResponse(rec2, c.Echo()))
+	c.SetResponse(echo.NewResponse(rec2, c.Logger()))
 
-	handler := ba.RequireAuth()(func(c echo.Context) error {
+	handler := ba.RequireAuth()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -341,7 +341,7 @@ func TestRequireAuth_customRedirect(t *testing.T) {
 	_, mgr, c, rec := setupAuthTest(t, "")
 
 	ba := newAuth(mgr, middleware.WithLoginRedirect("/auth/signin"))
-	handler := ba.RequireAuth()(func(c echo.Context) error {
+	handler := ba.RequireAuth()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -356,7 +356,7 @@ func TestRequireAuth_hxRedirect(t *testing.T) {
 	c.Request().Header.Set("HX-Request", "true")
 
 	ba := newAuth(mgr, middleware.WithHXRedirect())
-	handler := ba.RequireAuth()(func(c echo.Context) error {
+	handler := ba.RequireAuth()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -372,7 +372,7 @@ func TestRequireAuth_hxRedirectFallsBackFor303(t *testing.T) {
 	// No HX-Request header — normal browser navigation.
 
 	ba := newAuth(mgr, middleware.WithHXRedirect())
-	handler := ba.RequireAuth()(func(c echo.Context) error {
+	handler := ba.RequireAuth()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -395,10 +395,10 @@ func TestRequireNotAuth_redirectsWhenSubject(t *testing.T) {
 	ba := newAuth(mgr)
 
 	// Run Load first to populate ctx.
-	load := ba.Load()(func(c echo.Context) error { return nil })
+	load := ba.Load()(func(c *echo.Context) error { return nil })
 	require.NoError(t, load(c))
 
-	handler := ba.RequireNotAuth()(func(c echo.Context) error {
+	handler := ba.RequireNotAuth()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -414,7 +414,7 @@ func TestRequireNotAuth_passesWhenNoSubject(t *testing.T) {
 	ba := newAuth(mgr)
 
 	var called bool
-	handler := ba.RequireNotAuth()(func(c echo.Context) error {
+	handler := ba.RequireNotAuth()(func(c *echo.Context) error {
 		called = true
 		return c.String(http.StatusOK, "ok")
 	})
@@ -434,10 +434,10 @@ func TestRequireNotAuth_hxRedirect(t *testing.T) {
 	ba := newAuth(mgr, middleware.WithHXRedirect())
 
 	// Run Load first to populate ctx.
-	load := ba.Load()(func(c echo.Context) error { return nil })
+	load := ba.Load()(func(c *echo.Context) error { return nil })
 	require.NoError(t, load(c))
 
-	handler := ba.RequireNotAuth()(func(c echo.Context) error {
+	handler := ba.RequireNotAuth()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -457,10 +457,10 @@ func TestRequireNotAuth_hxRedirectFallsBackFor303(t *testing.T) {
 	ba := newAuth(mgr, middleware.WithHXRedirect())
 
 	// Run Load first to populate ctx.
-	load := ba.Load()(func(c echo.Context) error { return nil })
+	load := ba.Load()(func(c *echo.Context) error { return nil })
 	require.NoError(t, load(c))
 
-	handler := ba.RequireNotAuth()(func(c echo.Context) error {
+	handler := ba.RequireNotAuth()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 

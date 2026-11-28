@@ -5,7 +5,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stripe/stripe-go/v87"
 	"github.com/stripe/stripe-go/v87/webhook"
 
@@ -95,7 +95,7 @@ func NewHandler(webhookSecret, webhookSecretV2 string, client *stripe.Client) *h
 // event. A thin v2 payload is rejected by ConstructEvent, so a crossed route
 // fails loudly.
 // POST /api/webhooks/stripe
-func (h *handler) HandleWebhook(c echo.Context) error {
+func (h *handler) HandleWebhook(c *echo.Context) error {
 	r := c.Request()
 	payload, err := readBody(c)
 	if err != nil {
@@ -130,7 +130,7 @@ func (h *handler) HandleWebhook(c echo.Context) error {
 // HandleThinWebhook verifies and dispatches a v2 thin event notification.
 // The notification carries no object; fetch what it points at with h.client.
 // POST /api/webhooks/stripe/v2
-func (h *handler) HandleThinWebhook(c echo.Context) error {
+func (h *handler) HandleThinWebhook(c *echo.Context) error {
 	r := c.Request()
 	ctx := r.Context()
 	log := logging.FromContext(ctx)
@@ -160,9 +160,9 @@ func (h *handler) HandleThinWebhook(c echo.Context) error {
 	return c.NoContent(http.StatusOK)
 }
 
-func readBody(c echo.Context) ([]byte, error) {
+func readBody(c *echo.Context) ([]byte, error) {
 	r := c.Request()
-	r.Body = http.MaxBytesReader(c.Response().Writer, r.Body, maxBodyBytes)
+	r.Body = http.MaxBytesReader(c.Response(), r.Body, maxBodyBytes)
 	return io.ReadAll(r.Body)
 }
 

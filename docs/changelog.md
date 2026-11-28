@@ -9,6 +9,51 @@ the TL;DR on top of it.
 
 ## [Unreleased]
 
+### Breaking changes
+
+- **echo v4 → v5 (v5.4.7).** hamr exposes Echo's types, so every app handler,
+  middleware, templ component and test changes: `echo.Context` is now
+  `*echo.Context`, error handlers are `func(c *echo.Context, err error)`,
+  `echo.NewHTTPError(code, message string)` takes a string,
+  `c.Response()` is an `http.ResponseWriter` (use `echo.UnwrapResponse` /
+  `echo.ResolveResponseStatus`), and route registration returns
+  `echo.RouteInfo`. In hamr, `server.Server.GET/POST/PUT/DELETE/PATCH` return
+  `echo.RouteInfo` (was `*echo.Route`), `server.WithErrorHandler` takes
+  `func(*echo.Context, error)`, and every exported function, method and func
+  field that took `echo.Context` takes `*echo.Context`. Behaviour kept:
+  CSRF, rate limiting, trusted-proxy IP/scheme extraction, origin lock and
+  HEAD-like-GET all behave as before; wrapped `HTTPError`s now keep their
+  status in Echo's default handler (v4 sent 500) and `ErrorPages`/`Audit`
+  follow. Full checklist with before/after snippets, a sed one-liner and the
+  exported-signature list: [Upgrading to Echo v5](guide/upgrading-echo-v5.md).
+
+### Migration guide (echo v5)
+
+1. `go get github.com/FyrmForge/hamr@latest github.com/labstack/echo/v5@v5.4.7`,
+   `go mod edit -droprequire github.com/labstack/echo/v4`, `go mod tidy`.
+2. Imports: `sed -i 's#labstack/echo/v4#labstack/echo/v5#g'` over `*.go`,
+   `*.templ`.
+3. `c echo.Context` → `c *echo.Context`:
+   `sed -i -E 's/(^|[^*A-Za-z_.])echo\.Context\b/\1*echo.Context/g'` over
+   `*.go`/`*.templ`, then `templ generate`.
+4. Error handlers: `func(err error, c echo.Context)` →
+   `func(c *echo.Context, err error)`.
+5. `echo.NewHTTPError(404)` → `echo.NewHTTPError(404, "")`; messages must be
+   strings (`err.Error()`); `HTTPError.Internal` is gone (`Wrap`/`Unwrap`);
+   read statuses with `echo.StatusCode(err)`, not a `*echo.HTTPError`
+   assertion.
+6. `c.Response().Status/.Committed/.Writer` → `echo.UnwrapResponse(c.Response())`
+   or `echo.ResolveResponseStatus(c.Response(), err)`; `http.MaxBytesReader`
+   takes `c.Response()` directly.
+7. `*echo.Route` return values → `echo.RouteInfo`.
+8. Tests: `c.SetParamNames/SetParamValues` → `c.SetPathValues(echo.PathValues{{Name: "id", Value: "42"}})`
+   (`e.NewContext(req, rec)` is unchanged).
+9. Custom renderers/binders/skippers take `*echo.Context`; `BodyLimit` takes
+   `int64`; `RecoverConfig.LogErrorFunc` and `CORSConfig.AllowOriginFunc` are
+   gone (`UnsafeAllowOriginFunc`).
+10. Verify: `make ai`, or `go build ./... && go vet ./... && go test ./...`,
+    then try a login, a CSRF form post, an unknown URL and `curl -I /`.
+
 ### Security
 
 - **echo v4.16.2 -> v4.16.6.** Fixes GO-2026-6875 (Echo's reverse proxy
@@ -207,7 +252,7 @@ the TL;DR on top of it.
 ### Fixed
 
 - **`ErrorPages` recognises a wrapped `*echo.HTTPError`.** A handler returning
-  `fmt.Errorf("load product: %w", echo.NewHTTPError(http.StatusNotFound))`
+  `fmt.Errorf("load product: %w", echo.NewHTTPError(http.StatusNotFound, ""))`
   previously rendered the 500 page; it now renders the 404 page (and its
   override, if any).
 - **Request logger and audit middleware record the real status for returned

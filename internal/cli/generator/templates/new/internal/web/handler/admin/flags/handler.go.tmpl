@@ -11,7 +11,7 @@ import (
 	"github.com/FyrmForge/hamr/pkg/logging"
 	"github.com/FyrmForge/hamr/pkg/middleware"
 	"github.com/FyrmForge/hamr/pkg/respond"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // flagView is one flag as the admin pages show it: the code declaration plus
@@ -59,12 +59,12 @@ func NewHandler(client *hflags.Client) *handler {
 }
 
 // GET /admin/flags
-func (h *handler) List(c echo.Context) error {
+func (h *handler) List(c *echo.Context) error {
 	return respond.HTML(c, http.StatusOK, listPage(c, h.views()))
 }
 
 // GET /admin/flags/:key
-func (h *handler) Edit(c echo.Context) error {
+func (h *handler) Edit(c *echo.Context) error {
 	v, ok := h.view(c.Param("key"))
 	if !ok {
 		return echo.NewHTTPError(http.StatusNotFound, "unknown flag")
@@ -73,7 +73,7 @@ func (h *handler) Edit(c echo.Context) error {
 }
 
 // POST /admin/flags/:key
-func (h *handler) Save(c echo.Context) error {
+func (h *handler) Save(c *echo.Context) error {
 	key := c.Param("key")
 	def, ok := definition(key)
 	if !ok {
@@ -131,7 +131,7 @@ func (h *handler) Save(c echo.Context) error {
 // enabled rule exists, else the code default), enabling the rule and keeping
 // its audience; with no rule yet, create one for everyone. Other types flip
 // Enabled only and need a value set via Edit first.
-func (h *handler) Toggle(c echo.Context) error {
+func (h *handler) Toggle(c *echo.Context) error {
 	key := c.Param("key")
 	def, ok := definition(key)
 	if !ok {
@@ -188,7 +188,7 @@ func audienceText(v flagView) string {
 // set saves rule and returns the message to show on failure ("" on success).
 // ErrInvalid reasons are safe to show; other store errors are logged and
 // replaced by a generic message.
-func (h *handler) set(c echo.Context, rule hflags.Rule) string {
+func (h *handler) set(c *echo.Context, rule hflags.Rule) string {
 	err := h.client.Set(c.Request().Context(), rule)
 	switch {
 	case err == nil:

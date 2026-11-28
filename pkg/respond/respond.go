@@ -10,7 +10,7 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/FyrmForge/hamr/pkg/htmx"
 )
@@ -26,7 +26,7 @@ var htmlBufPool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
 // or body has been committed, so the returned error reaches Echo's error
 // handler and a proper error page can be sent. (Writing directly to the
 // response would leave a committed 2xx with a truncated body.)
-func HTML(c echo.Context, status int, component templ.Component) error {
+func HTML(c *echo.Context, status int, component templ.Component) error {
 	buf := htmlBufPool.Get().(*bytes.Buffer)
 	buf.Reset()
 	defer htmlBufPool.Put(buf)
@@ -40,13 +40,13 @@ func HTML(c echo.Context, status int, component templ.Component) error {
 }
 
 // JSON sends a JSON response with the given status code.
-func JSON(c echo.Context, status int, data any) error {
+func JSON(c *echo.Context, status int, data any) error {
 	return c.JSON(status, data)
 }
 
 // Redirect sends an HTMX-aware redirect. For HTMX requests it sets the
 // HX-Redirect header and returns 200; for regular requests it returns a 303.
-func Redirect(c echo.Context, url string) error {
+func Redirect(c *echo.Context, url string) error {
 	if htmx.IsHTMX(c.Request()) {
 		htmx.Redirect(c.Response(), url)
 		return c.NoContent(http.StatusOK)

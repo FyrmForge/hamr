@@ -3,7 +3,7 @@ package respond
 import (
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // Page holds pagination metadata.
@@ -24,7 +24,7 @@ type PagedResponse[T any] struct {
 
 // ParsePagination reads page and size query params from the request.
 // It defaults page to 1 and clamps size to [1, 100].
-func ParsePagination(c echo.Context, defaultSize int) (page, size int) {
+func ParsePagination(c *echo.Context, defaultSize int) (page, size int) {
 	page, _ = strconv.Atoi(c.QueryParam("page"))
 	if page < 1 {
 		page = 1

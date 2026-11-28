@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/middleware"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +17,7 @@ func TestSecure_defaultHeaders(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.Secure()(func(c echo.Context) error {
+	handler := middleware.Secure()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -39,7 +39,7 @@ func TestSecure_customCSP(t *testing.T) {
 
 	handler := middleware.SecureWithConfig(middleware.SecureConfig{
 		ContentSecurityPolicy: "default-src 'self'; script-src 'unsafe-inline'",
-	})(func(c echo.Context) error {
+	})(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -55,7 +55,7 @@ func TestSecure_noSniff(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.Secure()(func(c echo.Context) error {
+	handler := middleware.Secure()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -76,7 +76,7 @@ func TestSecure_allCustomFields(t *testing.T) {
 		ReferrerPolicy:        "no-referrer",
 		XSSProtection:         "1; mode=block",
 		ContentTypeNosniff:    "nosniff",
-	})(func(c echo.Context) error {
+	})(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -99,7 +99,7 @@ func TestSecure_zeroValueUsesDefaults(t *testing.T) {
 	// Only set one field — rest should be defaults.
 	handler := middleware.SecureWithConfig(middleware.SecureConfig{
 		XFrameOptions: "SAMEORIGIN",
-	})(func(c echo.Context) error {
+	})(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 

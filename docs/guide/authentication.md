@@ -131,7 +131,7 @@ The scaffold's `internal/web/handler/auth/login` and `.../register` packages fol
 
 ```go title="internal/web/handler/auth/login/handler.go"
 // POST /login
-func (h *handler) Submit(c echo.Context) error {
+func (h *handler) Submit(c *echo.Context) error {
     var f LoginForm
     if err := c.Bind(&f); err != nil {
         return echo.NewHTTPError(http.StatusBadRequest, "invalid form data")

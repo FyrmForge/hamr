@@ -17,7 +17,7 @@ Typed env-var accessors. Use these instead of bare `os.Getenv`.
 - `ParseBaseURL(raw string) (origin, hostname string, err error)`
 
 ### `server`
-Echo v4 wrapper with functional options and graceful shutdown.
+Echo v5 wrapper with functional options and graceful shutdown.
 
 - `New(opts ...Option) (*Server, error)`
 - Options: `WithHost`, `WithPort`, `WithDevMode`, `WithMiddleware`, `WithStaticDir`, `WithStaticDistDir`, `WithEmbeddedStatic`, `WithErrorHandler`, `WithTimeout`, `WithMaxBodySize`, `WithShutdownTimeout`, `WithGeneratedDir`
@@ -54,7 +54,7 @@ Composable validators. Use this for forms, API inputs, and anywhere you'd otherw
 - Multi-arg: `MinLength`, `MaxLength`, `OneOf`, `IntRange`, `MinAge`, `MaxAge`
 - Password rule helpers: `HasUpper`, `HasLower`, `HasDigit`, `HasSpecial`, `CheckPasswordRequirements`
 - Curried constructors returning `Rule`: `MinLen(n)`, `MaxLen(n)`, `In(vals...)`, `AgeMin(n)`, `AgeMax(n)`
-- Types: `type Rule = func(string) string`, `type CtxRule = func(echo.Context, string) string`
+- Types: `type Rule = func(string) string`, `type CtxRule = func(*echo.Context, string) string`
 - `WithMsg(rule, msg)` — wrap a rule with a custom message
 - `RunRules(value, rules...)` — runs in order, returns first error
 - Custom validator registry: `Register(name, fn)`, `Run(name, value)`

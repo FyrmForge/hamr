@@ -3,8 +3,8 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v4"
-	echoMw "github.com/labstack/echo/v4/middleware"
+	"github.com/labstack/echo/v5"
+	echoMw "github.com/labstack/echo/v5/middleware"
 )
 
 // CORSConfig allows overriding CORS defaults.
@@ -23,8 +23,8 @@ func CORS() echo.MiddlewareFunc {
 // CORSWithConfig returns CORS middleware with the given config.
 //
 // When AllowOrigins is empty, cross-origin requests are DENIED (no
-// Access-Control-Allow-Origin header) rather than falling back to Echo's
-// permissive "*" default — apps that need CORS must pass explicit origins.
+// Access-Control-Allow-Origin header) rather than needing Echo's
+// explicit "*" — apps that need CORS must pass explicit origins.
 func CORSWithConfig(cfg CORSConfig) echo.MiddlewareFunc {
 	methods := cfg.AllowMethods
 	if len(methods) == 0 {
@@ -57,11 +57,10 @@ func CORSWithConfig(cfg CORSConfig) echo.MiddlewareFunc {
 		AllowCredentials: cfg.AllowCredentials,
 	}
 	if len(cfg.AllowOrigins) == 0 {
-		// Deny all cross-origin requests. AllowOriginFunc takes precedence over
-		// AllowOrigins at request time, so returning false never emits an
-		// Access-Control-Allow-Origin header (Echo would otherwise default the
-		// empty list to "*").
-		ecfg.AllowOriginFunc = func(string) (bool, error) { return false, nil }
+		// Deny all cross-origin requests. UnsafeAllowOriginFunc takes
+		// precedence over AllowOrigins, so returning false never emits an
+		// Access-Control-Allow-Origin header (Echo rejects an empty list).
+		ecfg.UnsafeAllowOriginFunc = func(*echo.Context, string) (string, bool, error) { return "", false, nil }
 	} else {
 		ecfg.AllowOrigins = cfg.AllowOrigins
 	}

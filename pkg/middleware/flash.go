@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/FyrmForge/hamr/pkg/ctx"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // FlashCookieName is the cookie name used for flash messages.
@@ -66,7 +66,7 @@ func FlashWithConfig(cfg FlashConfig) echo.MiddlewareFunc {
 	cfg = cfg.withDefaults()
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			// Store config so SetFlash can read it.
 			ctx.Set(c, flashConfigKey, cfg)
 
@@ -92,7 +92,7 @@ func FlashWithConfig(cfg FlashConfig) echo.MiddlewareFunc {
 // SetFlash stores a flash message in a cookie for the next request.
 // Uses the cookie policy from Flash middleware if present, otherwise
 // falls back to secure defaults.
-func SetFlash(c echo.Context, message string, flashType FlashType) {
+func SetFlash(c *echo.Context, message string, flashType FlashType) {
 	msg := FlashMessage{Message: message, Type: flashType}
 	data, err := json.Marshal(msg)
 	if err != nil {
@@ -114,7 +114,7 @@ func SetFlash(c echo.Context, message string, flashType FlashType) {
 // rendering. They are safe interpolated through templ (which auto-escapes); do
 // not render them via templ.Raw/unescaped HTML, and validate Type before using
 // it to select a code path.
-func GetFlash(c echo.Context) *FlashMessage {
+func GetFlash(c *echo.Context) *FlashMessage {
 	val, ok := ctx.Get(c, ctx.FlashKey)
 	if !ok {
 		return nil

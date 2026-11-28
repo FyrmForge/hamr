@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/middleware"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -22,7 +22,7 @@ func TestCORS_deniesWhenNoOriginsConfigured(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.CORS()(func(c echo.Context) error {
+	handler := middleware.CORS()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -43,7 +43,7 @@ func TestCORS_defaultHeadersWithExplicitOrigin(t *testing.T) {
 
 	handler := middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: []string{"http://example.com"},
-	})(func(c echo.Context) error {
+	})(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 

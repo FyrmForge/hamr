@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/FyrmForge/hamr/pkg/logging"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // sensitiveParamSubstrings are case-insensitive substrings of query/path
@@ -75,7 +75,7 @@ type AuditLogger interface {
 // AuditConfig configures audit middleware.
 type AuditConfig struct {
 	Logger      AuditLogger
-	ActorIDFunc func(c echo.Context) string // default: GetSubjectID
+	ActorIDFunc func(c *echo.Context) string // default: GetSubjectID
 }
 
 // Audit returns middleware that logs non-GET mutations via the given logger.
@@ -90,24 +90,16 @@ func AuditWithConfig(cfg AuditConfig) echo.MiddlewareFunc {
 	}
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			err := next(c)
 
 			if c.Request().Method == http.MethodGet {
 				return err
 			}
 
-			// Mirrors echo's DefaultHTTPErrorHandler, which writes the status after middleware returns.
-			status := c.Response().Status
-			if err != nil && !c.Response().Committed {
-				status = http.StatusInternalServerError
-				if he, ok := err.(*echo.HTTPError); ok {
-					if inner, ok := he.Internal.(*echo.HTTPError); ok {
-						he = inner
-					}
-					status = he.Code
-				}
-			}
+			// What the client got: the committed status, or what echo's
+			// DefaultHTTPErrorHandler will write for err (500 unless err carries a status).
+			_, status := echo.ResolveResponseStatus(c.Response(), err)
 
 			data := map[string]any{
 				"method": c.Request().Method,
@@ -119,13 +111,13 @@ func AuditWithConfig(cfg AuditConfig) echo.MiddlewareFunc {
 				data["query"] = redactQuery(q)
 			}
 
-			if names := c.ParamNames(); len(names) > 0 {
-				params := make(map[string]string, len(names))
-				for _, n := range names {
-					if isSensitiveParam(n) {
-						params[n] = "[REDACTED]"
+			if pvs := c.PathValues(); len(pvs) > 0 {
+				params := make(map[string]string, len(pvs))
+				for _, pv := range pvs {
+					if isSensitiveParam(pv.Name) {
+						params[pv.Name] = "[REDACTED]"
 					} else {
-						params[n] = c.Param(n)
+						params[pv.Name] = pv.Value
 					}
 				}
 				data["path_params"] = params

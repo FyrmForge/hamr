@@ -1,8 +1,8 @@
 package middleware
 
 import (
-	"github.com/labstack/echo/v4"
-	echoMw "github.com/labstack/echo/v4/middleware"
+	"github.com/labstack/echo/v5"
+	echoMw "github.com/labstack/echo/v5/middleware"
 )
 
 // SecureConfig allows overriding security response headers.

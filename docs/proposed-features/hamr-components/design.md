@@ -66,7 +66,7 @@ import (
     "database/sql"
 
     "github.com/a-h/templ"
-    "github.com/labstack/echo/v4"
+    "github.com/labstack/echo/v5"
     "yourorg/hamr/pkg/hamr"
     "yourorg/hamr/pkg/websocket"
 )
@@ -87,8 +87,8 @@ func New(db *sql.DB, bus *websocket.Emitter) *Component {
 // View is the templ-callable entry point.
 // Calling it kicks off a goroutine that fetches data; the returned
 // templ.Component awaits the result at render time.
-func (c *Component) View(e echo.Context, p Props) templ.Component {
-    return hamr.Load(e, func(e echo.Context) templ.Component {
+func (c *Component) View(e *echo.Context, p Props) templ.Component {
+    return hamr.Load(e, func(e *echo.Context) templ.Component {
         ctx := e.Request().Context()
         data, err := c.fetch(ctx, p.Range)
         if err != nil {
@@ -110,7 +110,7 @@ func (c *Component) RegisterActions(e *echo.Echo) {
     g.POST("/refresh-cache", c.refreshCache)
 }
 
-func (c *Component) refreshCache(e echo.Context) error {
+func (c *Component) refreshCache(e *echo.Context) error {
     // mutation
     // fire a WS event so other tabs / other users see the update
     c.bus.SendToSubject(uid, websocket.NewTriggerEvent("hamr:sales-updated", "body"))
@@ -177,7 +177,7 @@ type pageHandler struct {
     db    *sql.DB
 }
 
-func (h *pageHandler) Dashboard(e echo.Context) error {
+func (h *pageHandler) Dashboard(e *echo.Context) error {
     props, err := h.db.GetPageInfo(e.Request().Context())
     if err != nil {
         return err
@@ -189,7 +189,7 @@ func (h *pageHandler) Dashboard(e echo.Context) error {
 Page templ:
 
 ```templ
-templ dashboardPage(e echo.Context, props PageProps, c *components.Components) {
+templ dashboardPage(e *echo.Context, props PageProps, c *components.Components) {
     @layout.Page(e) {
         <div class="grid">
             @c.Sales.View(e,   salestile.Props{Range: "7d"})
@@ -212,7 +212,7 @@ The component-as-struct-method shape above is the default. Two variants for spec
 When a page only needs one or two components and you don't want to thread a bundle through:
 
 ```templ
-templ Page(e echo.Context, props Props) {
+templ Page(e *echo.Context, props Props) {
     @signupcount.View(e, signupcount.Props{}, deps)
     @recentorders.View(e, recentorders.Props{Limit: 5}, deps)
 }
@@ -221,8 +221,8 @@ templ Page(e echo.Context, props Props) {
 Component package exposes a top-level function instead of (or alongside) the struct:
 
 ```go
-func View(e echo.Context, p Props, deps Deps) templ.Component {
-    return hamr.Load(e, func(e echo.Context) templ.Component {
+func View(e *echo.Context, p Props, deps Deps) templ.Component {
+    return hamr.Load(e, func(e *echo.Context) templ.Component {
         // ...
     })
 }
@@ -241,7 +241,7 @@ type ctxKey struct{}
 
 type Props struct{ AccountID int }
 
-func With(e echo.Context, db *sql.DB, p Props) {
+func With(e *echo.Context, db *sql.DB, p Props) {
     ch := make(chan templ.Component, 1)
     go func() {
         ctx := e.Request().Context()
@@ -252,7 +252,7 @@ func With(e echo.Context, db *sql.DB, p Props) {
     e.Set("hamr.currentaccount", ch)
 }
 
-func Render(e echo.Context) templ.Component {
+func Render(e *echo.Context) templ.Component {
     ch, _ := e.Get("hamr.currentaccount").(chan templ.Component)
     if ch == nil { return nothing() }
     return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
@@ -262,7 +262,7 @@ func Render(e echo.Context) templ.Component {
 
 func Middleware(deps Deps) echo.MiddlewareFunc {
     return func(next echo.HandlerFunc) echo.HandlerFunc {
-        return func(e echo.Context) error {
+        return func(e *echo.Context) error {
             With(e, deps.DB, Props{AccountID: auth.UserID(e)})
             return next(e)
         }
@@ -289,7 +289,7 @@ Use when: the component is genuinely a singleton per request. Don't use for comp
 The `hamr.Load` primitive starts a goroutine when called and returns a `templ.Component` that awaits the result at render time:
 
 ```go
-func Load(e echo.Context, fn func(e echo.Context) templ.Component) templ.Component {
+func Load(e *echo.Context, fn func(e *echo.Context) templ.Component) templ.Component {
     ch := make(chan templ.Component, 1)
     go func() { ch <- fn(e) }()
     return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
@@ -303,7 +303,7 @@ That's the whole implementation. Sibling `View` calls all kick off `hamr.Load` s
 For parallelism with the page handler's own work, call `View` in the handler and pass the result to the templ:
 
 ```go
-func (h *pageHandler) Dashboard(e echo.Context) error {
+func (h *pageHandler) Dashboard(e *echo.Context) error {
     sales := h.comps.Sales.View(e, salestile.Props{Range: "7d"})       // goroutine starts
     users := h.comps.Users.View(e, userscomp.Props{})                  // goroutine starts
 
@@ -316,7 +316,7 @@ func (h *pageHandler) Dashboard(e echo.Context) error {
 ```
 
 ```templ
-templ dashboardPage(e echo.Context, props Props, sales, users templ.Component) {
+templ dashboardPage(e *echo.Context, props Props, sales, users templ.Component) {
     @layout.Page(e) { @sales @users }
 }
 ```
@@ -388,7 +388,7 @@ Templ buttons use them:
 Action handlers may fire WS triggers so other clients re-render:
 
 ```go
-func (c *Component) refreshCache(e echo.Context) error {
+func (c *Component) refreshCache(e *echo.Context) error {
     c.bus.SendToSubject(uid, websocket.NewTriggerEvent("hamr:sales-updated", "body"))
     return respond.HTML(e, c.View(e, Props{Range: "7d"}))  // also return the refreshed view
 }
@@ -405,7 +405,7 @@ CSRF, rate limiting, auth, validation — all inherited from the app's existing 
 ```go
 // pkg/hamr/load.go
 
-func Load(e echo.Context, fn func(e echo.Context) templ.Component) templ.Component {
+func Load(e *echo.Context, fn func(e *echo.Context) templ.Component) templ.Component {
     ch := make(chan templ.Component, 1)
     go func() { ch <- fn(e) }()
     return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
@@ -414,7 +414,7 @@ func Load(e echo.Context, fn func(e echo.Context) templ.Component) templ.Compone
 }
 ```
 
-**Lifetime**: the goroutine completes before the templ render reads from the channel (render blocks on receive). Accessing `echo.Context` inside the goroutine is safe within this lifecycle.
+**Lifetime**: the goroutine completes before the templ render reads from the channel (render blocks on receive). Accessing `*echo.Context` inside the goroutine is safe within this lifecycle.
 
 **Cancellation**: if the request's context is cancelled (client disconnect), the dev's code inside `fn` should respect `e.Request().Context()` for any DB / HTTP calls. The goroutine itself isn't explicitly cancelled by the framework — it runs to completion and writes to the channel, which is buffered so no leak.
 

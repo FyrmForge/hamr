@@ -29,7 +29,7 @@ After codex, the conversation pivoted hard. Realisations:
 1. **Server-pushed HTML refresh is not the hamr way.** hamr's pattern is request/response htmx with WebSockets as pure server-push infrastructure. Server pushing HTML to clients on its own initiative is foreign to the framework.
 2. **The Props rehydration BLOCKER dissolves if refresh is htmx-pulled, not server-pushed.** WS sends a topic name; htmx fires a GET; server handles the GET like any other request, with full request context. Props derive from request in both initial render and refresh — no rehydration needed.
 3. **Even the htmx-pulled refresh doesn't need a framework registry.** Each component package just exposes a normal Echo handler for its refresh endpoint. Or actions are the things with handlers; refresh-via-action is a normal htmx-post return-HTML pattern. Components themselves are just templ functions.
-4. **The whole registry / `Embed[P,T]` / `Register[P,T]` tower was solving problems that exist only in the server-push model.** Cut it. Components are plain `func(e echo.Context, p Props) templ.Component`. Concurrency comes from a tiny goroutine primitive (`hamr.Load`).
+4. **The whole registry / `Embed[P,T]` / `Register[P,T]` tower was solving problems that exist only in the server-push model.** Cut it. Components are plain `func(e *echo.Context, p Props) templ.Component`. Concurrency comes from a tiny goroutine primitive (`hamr.Load`).
 5. **Three patterns emerge naturally** — inline templ call, Components-struct bundle, ctx-stash. None require framework infrastructure beyond `hamr.Load`.
 
 Iteration 13 is a near-complete rewrite around these realisations.

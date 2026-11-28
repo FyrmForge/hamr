@@ -43,4 +43,5 @@ HAMR is an opinionated Go full-stack framework: Echo, templ and htmx with sessio
 
 - [CLI reference](cli.md) — Every `hamr` command and flag
 - [hamr.toml reference](hamr-toml.md) — Full configuration schema
+- [Upgrading to Echo v5](upgrading-echo-v5.md) — Migration checklist for apps on Echo v4
 - [Packages](https://pkg.go.dev/github.com/FyrmForge/hamr) — API docs for every pkg/* package

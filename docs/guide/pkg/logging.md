@@ -54,7 +54,7 @@ stores a logger with `request_id` and `client_ip` in the request context. Handle
 and services that use `logging.FromContext(ctx)` get those attributes for free.
 
 ```go
-func (h *Handler) GetUser(c echo.Context) error {
+func (h *Handler) GetUser(c *echo.Context) error {
     ctx := c.Request().Context()
     log := logging.FromContext(ctx)
     log.Info("fetching user", "id", id)  // includes request_id, client_ip

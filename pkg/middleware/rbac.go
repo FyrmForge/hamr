@@ -3,7 +3,7 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // RoleChecker returns true if the subject has at least one of the given roles.
@@ -17,7 +17,7 @@ type ActiveChecker func(subject any) bool
 // if the role check fails.
 func RequireRoles(checker RoleChecker, roles ...string) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			subject := GetSubject(c)
 			if subject == nil {
 				return echo.NewHTTPError(http.StatusUnauthorized, "unauthorized")
@@ -35,7 +35,7 @@ func RequireRoles(checker RoleChecker, roles ...string) echo.MiddlewareFunc {
 // the account is not active.
 func RequireActive(checker ActiveChecker) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			subject := GetSubject(c)
 			if subject == nil {
 				return echo.NewHTTPError(http.StatusUnauthorized, "unauthorized")

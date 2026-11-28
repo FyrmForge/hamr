@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // DefaultOriginSecretHeader is the header WithOriginSecret checks when
@@ -55,7 +55,7 @@ func originLock(cfg OriginSecretConfig) echo.MiddlewareFunc {
 	}
 	var warn sync.Once
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			r := c.Request()
 			if subtle.ConstantTimeCompare([]byte(r.Header.Get(header)), secret) == 1 {
 				return next(c)

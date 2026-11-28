@@ -167,7 +167,7 @@ myproject/
 | Layer           | Technology                         |
 |-----------------|------------------------------------|
 | Language        | Go 1.27+                           |
-| HTTP            | Echo v4                            |
+| HTTP            | Echo v5                            |
 | Templates       | Templ                              |
 | Interactivity   | HTMX                               |
 | Database        | PostgreSQL (pgx) or SQLite, via sqlx or GORM |

@@ -1,13 +1,13 @@
 package flags
 
 import (
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"{{.Module}}/internal/web/components"
 	"{{.Module}}/internal/web/components/form"
 )
 
 // listPage shows every declared flag with its rule and what users get.
-templ listPage(c echo.Context, views []flagView) {
+templ listPage(c *echo.Context, views []flagView) {
 	@components.Layout(c, "Feature Flags") {
 {{- if eq .CSS "tailwind"}}
 		<div class="max-w-4xl mx-auto mt-8">
@@ -29,7 +29,7 @@ templ listPage(c echo.Context, views []flagView) {
 	}
 }
 
-templ flagTable(c echo.Context, views []flagView) {
+templ flagTable(c *echo.Context, views []flagView) {
 	if len(views) == 0 {
 {{- if eq .CSS "tailwind"}}
 		<p class="text-slate-400">No flags are declared in code yet.</p>
@@ -77,7 +77,7 @@ templ flagTable(c echo.Context, views []flagView) {
 	}
 }
 
-templ flagRow(c echo.Context, v flagView) {
+templ flagRow(c *echo.Context, v flagView) {
 {{- if eq .CSS "tailwind"}}
 	<tr class="border-b border-slate-700 last:border-b-0">
 		<th scope="row" class="px-4 py-3 font-semibold text-slate-100">{ v.Key }</th>
@@ -161,7 +161,7 @@ templ statusBadge(v flagView) {
 }
 
 // editPage is the full form for one flag.
-templ editPage(c echo.Context, v flagView) {
+templ editPage(c *echo.Context, v flagView) {
 	@components.Layout(c, "Edit flag "+v.Key) {
 {{- if eq .CSS "tailwind"}}
 		<div class="max-w-3xl mx-auto mt-8">

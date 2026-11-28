@@ -9,7 +9,7 @@ import (
 	"github.com/FyrmForge/hamr/pkg/ctx"
 	"github.com/FyrmForge/hamr/pkg/logging"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // HeaderRequestID is the HTTP header used to propagate request IDs.
@@ -19,7 +19,7 @@ const HeaderRequestID = "X-Request-ID"
 // to the request context, and logs request completion.
 func Logging() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			reqID := c.Request().Header.Get(HeaderRequestID)
 			if reqID == "" {
 				reqID = uuid.New().String()
@@ -40,17 +40,9 @@ func Logging() echo.MiddlewareFunc {
 			err := next(c)
 
 			if !strings.HasPrefix(c.Request().URL.Path, "/static") {
-				// Mirrors echo's DefaultHTTPErrorHandler, which writes the status after middleware returns.
-				status := c.Response().Status
-				if err != nil && !c.Response().Committed {
-					status = http.StatusInternalServerError
-					if he, ok := err.(*echo.HTTPError); ok {
-						if inner, ok := he.Internal.(*echo.HTTPError); ok {
-							he = inner
-						}
-						status = he.Code
-					}
-				}
+				// The committed status, or what echo's DefaultHTTPErrorHandler
+				// will write for err (500 unless err carries a status).
+				_, status := echo.ResolveResponseStatus(c.Response(), err)
 				duration := time.Since(start)
 				method := c.Request().Method
 				path := c.Request().URL.Path

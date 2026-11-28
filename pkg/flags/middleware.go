@@ -8,17 +8,17 @@ import (
 	"time"
 
 	"github.com/FyrmForge/hamr/pkg/logging"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // WhoFunc resolves the request's user. Run Middleware after auth.
-type WhoFunc func(c echo.Context) Who
+type WhoFunc func(c *echo.Context) Who
 
 // Middleware puts c and the request's Who on the request context, and adds
 // every flag's value to the request logger as a "flags" group.
 func (c *Client) Middleware(who WhoFunc) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(ec echo.Context) error {
+		return func(ec *echo.Context) error {
 			w := who(ec)
 			anon := ""
 			if w.SubjectID == "" && c.anonCookie != "" {
@@ -52,7 +52,7 @@ func registryDefault(key string) any {
 }
 
 // anonID returns the visitor's anonymous ID, setting the cookie if absent.
-func (c *Client) anonID(ec echo.Context) string {
+func (c *Client) anonID(ec *echo.Context) string {
 	if ck, err := ec.Request().Cookie(c.anonCookie); err == nil && ck.Value != "" {
 		return ck.Value
 	}

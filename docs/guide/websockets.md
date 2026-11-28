@@ -36,7 +36,7 @@ type wsSubjectKey struct{}
 // On the site group, after site.Use(auth.Load())
 site.GET("/ws", deps.Hub.Handler(), auth.RequireAuth(),
     func(next echo.HandlerFunc) echo.HandlerFunc {
-        return func(c echo.Context) error {
+        return func(c *echo.Context) error {
             r := c.Request()
             id := hamrmw.GetSubjectID(c)
             c.SetRequest(r.WithContext(context.WithValue(r.Context(), wsSubjectKey{}, id)))

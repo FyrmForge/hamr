@@ -10,7 +10,7 @@ import (
 	"github.com/FyrmForge/hamr/pkg/middleware"
 	"github.com/FyrmForge/hamr/pkg/respond"
 	"github.com/FyrmForge/hamr/pkg/validate"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"{{.Module}}/internal/auth"
 	"{{.Module}}/internal/service"
@@ -47,12 +47,12 @@ func NewHandler(authService *service.AuthService, sm *hamrauth.SessionManager) *
 }
 
 // GET /register
-func (h *handler) Page(c echo.Context) error {
+func (h *handler) Page(c *echo.Context) error {
 	return respond.HTML(c, http.StatusOK, registerPage(c, RegisterForm{}, nil))
 }
 
 // POST /register
-func (h *handler) Submit(c echo.Context) error {
+func (h *handler) Submit(c *echo.Context) error {
 	var f RegisterForm
 	if err := c.Bind(&f); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid form data")

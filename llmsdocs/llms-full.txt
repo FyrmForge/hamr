@@ -18,7 +18,7 @@
 - **PRG pattern**: Post-Redirect-Get. POST handlers redirect with 303 to prevent
   form resubmission.
 - **PHC format**: Password Hash Competition format string for Argon2id hashes.
-- **Echo context (echo.Context)**: The request/response wrapper in Echo v4.
+- **Echo context (*echo.Context)**: The request/response wrapper in Echo v5.
   NOT Go's context.Context. Use c.Request().Context() for the stdlib context.
 - **functional options**: Constructor pattern using variadic Option functions
   (e.g., server.New(server.WithPort(8080))).
@@ -304,7 +304,7 @@ trimmed, empty entries dropped). Returns `nil` when unset/empty.
 
 ### server
 
-> Package server wraps Echo v4 with functional options, production-safe
+> Package server wraps Echo v5 with functional options, production-safe
 > defaults, and graceful shutdown.
 
 #### Types
@@ -435,11 +435,11 @@ func (s *Server) Start() error                           // blocks, graceful shu
 func (s *Server) Shutdown(ctx context.Context) error     // manual shutdown
 
 // Route registration
-func (s *Server) GET(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-func (s *Server) POST(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-func (s *Server) PUT(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-func (s *Server) DELETE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-func (s *Server) PATCH(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
+func (s *Server) GET(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+func (s *Server) POST(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+func (s *Server) PUT(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+func (s *Server) DELETE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+func (s *Server) PATCH(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
 func (s *Server) Group(prefix string, m ...echo.MiddlewareFunc) *echo.Group
 
 // Static page generation
@@ -493,20 +493,20 @@ type Key[T any] struct{ /* unexported: name string */ }
 func NewKey[T any](name string) Key[T]
 func (k Key[T]) String() string
 
-func Set[T any](c echo.Context, key Key[T], value T)
-func Get[T any](c echo.Context, key Key[T]) (T, bool)
-func MustGet[T any](c echo.Context, key Key[T]) T
+func Set[T any](c *echo.Context, key Key[T], value T)
+func Get[T any](c *echo.Context, key Key[T]) (T, bool)
+func MustGet[T any](c *echo.Context, key Key[T]) T
 
-func GetAs[T any](c echo.Context, key Key[any]) (T, bool)
-func MustGetAs[T any](c echo.Context, key Key[any]) T
+func GetAs[T any](c *echo.Context, key Key[any]) (T, bool)
+func MustGetAs[T any](c *echo.Context, key Key[any]) T
 ```
 
-`Get`/`GetAs` tolerate a nil `echo.Context`, returning `(zero, false)`:
+`Get`/`GetAs` tolerate a nil `*echo.Context`, returning `(zero, false)`:
 components render outside a request in normal use — `middleware.ErrorPages`
 renders from a `func(code int, message string)`, so the scaffold's error page
 calls `@Layout(nil, ...)` and every accessor built on `Get` (`GetFlash`,
 `GetSubject`, `GetSubjectID`) hits it. `MustGet`/`MustGetAs` still panic, with
-`ctx: nil echo.Context for key <name>`.
+`ctx: nil *echo.Context for key <name>`.
 
 #### Pre-defined Keys
 
@@ -532,17 +532,17 @@ var (
 #### Functions
 
 ```go
-func HTML(c echo.Context, status int, component templ.Component) error
+func HTML(c *echo.Context, status int, component templ.Component) error
 ```
 Renders a templ component with the given status code.
 
 ```go
-func JSON(c echo.Context, status int, data any) error
+func JSON(c *echo.Context, status int, data any) error
 ```
 Sends a JSON response with the given status code.
 
 ```go
-func Redirect(c echo.Context, url string) error
+func Redirect(c *echo.Context, url string) error
 ```
 HTMX-aware redirect. For HTMX requests: sets HX-Redirect header, returns 200.
 For regular requests: returns 303.
@@ -550,7 +550,7 @@ For regular requests: returns 303.
 #### Pagination
 
 ```go
-func ParsePagination(c echo.Context, defaultSize int) (page, size int)
+func ParsePagination(c *echo.Context, defaultSize int) (page, size int)
 ```
 Reads page and size query params. Defaults page to 1, clamps size to [1, 100].
 
@@ -610,8 +610,8 @@ const (
 
 ```go
 type Rule = func(string) string                          // alias — existing validators satisfy it
-type CtxRule = func(echo.Context, string) string          // context-aware rule
-type FieldRenderer func(c echo.Context, field, errMsg string) error
+type CtxRule = func(*echo.Context, string) string          // context-aware rule
+type FieldRenderer func(c *echo.Context, field, errMsg string) error
 
 type PasswordRequirement struct {
     Description string
@@ -745,7 +745,7 @@ func (fb FieldBuilder) WithCtx(rules ...CtxRule) FieldBuilder
 Form methods:
 
 ```go
-func (f Form) Validate(c echo.Context) map[string]string          // nil when all pass
+func (f Form) Validate(c *echo.Context) map[string]string          // nil when all pass
 func (f Form) ValidationHandler(paramName string) echo.HandlerFunc // HTMX per-field endpoint
 ```
 
@@ -774,7 +774,7 @@ Cross-field via WithCtx (runs after standard rules, only if all pass):
 
 ```go
 validate.Field("password_confirm", validate.Required).
-    WithCtx(func(c echo.Context, value string) string {
+    WithCtx(func(c *echo.Context, value string) string {
         if value != c.FormValue("password") {
             return "Passwords do not match"
         }
@@ -1109,8 +1109,8 @@ Usage: `site.GET("/login", loginHandler.Page, auth.RequireNotAuth())`
 #### Subject Helpers
 
 ```go
-func GetSubjectID(c echo.Context) string   // from session or trusted header
-func GetSubject(c echo.Context) any        // only when SubjectLoader is configured
+func GetSubjectID(c *echo.Context) string   // from session or trusted header
+func GetSubject(c *echo.Context) any        // only when SubjectLoader is configured
 func TrustedSubject() echo.MiddlewareFunc  // reads X-Subject-ID with NO verification — internal networks only
 
 // Gated variant: ignores X-Subject-ID unless the request passes the configured
@@ -1179,8 +1179,8 @@ const FlashCookieName = "hamr_flash"
 
 func Flash() echo.MiddlewareFunc
 func FlashWithConfig(cfg FlashConfig) echo.MiddlewareFunc
-func SetFlash(c echo.Context, message string, flashType FlashType)
-func GetFlash(c echo.Context) *FlashMessage  // nil if none
+func SetFlash(c *echo.Context, message string, flashType FlashType)
+func GetFlash(c *echo.Context) *FlashMessage  // nil if none
 ```
 
 #### Cache Control
@@ -1258,7 +1258,7 @@ type AuditLogger interface {
 
 type AuditConfig struct {
     Logger      AuditLogger
-    ActorIDFunc func(c echo.Context) string  // default: GetSubjectID
+    ActorIDFunc func(c *echo.Context) string  // default: GetSubjectID
 }
 
 func Audit(logger AuditLogger) echo.MiddlewareFunc
@@ -1282,7 +1282,7 @@ type RateLimitConfig struct {
     Rate       int                                   // max requests per window (default: 60)
     Burst      int                                   // additional burst (default: 10)
     Window     time.Duration                         // sliding window (default: 1 minute)
-    KeyFunc    func(c echo.Context) (string, error)  // default: c.RealIP()
+    KeyFunc    func(c *echo.Context) (string, error)  // default: c.RealIP()
     FailClosed bool                                  // deny on store errors (default: false)
 }
 
@@ -1325,7 +1325,7 @@ type LocaleConfig struct {
     CookieMaxAge   int                          // default: 31536000 (1 year)
     CookieSecure   bool
     DefaultLocale  string                       // from bundle if empty
-    UserLocaleFunc func(c echo.Context) string  // optional: user preference
+    UserLocaleFunc func(c *echo.Context) string  // optional: user preference
 }
 
 func LocaleFromPath(cfg LocaleConfig) echo.MiddlewareFunc
@@ -1339,8 +1339,8 @@ func LocaleFromPreference(cfg LocaleConfig) echo.MiddlewareFunc
 Resolves locale from: UserLocaleFunc > cookie > Accept-Language > default.
 
 ```go
-func GetLocale(c echo.Context) string
-func GetDirection(c echo.Context) string
+func GetLocale(c *echo.Context) string
+func GetDirection(c *echo.Context) string
 ```
 
 ---
@@ -1920,9 +1920,9 @@ Falls back to fallback translator, then returns key as-is.
 #### Context Helpers
 
 ```go
-func FromContext(c echo.Context) *Translator   // panics if not set
-func LocaleFromContext(c echo.Context) string
-func DirectionFromContext(c echo.Context) string
+func FromContext(c *echo.Context) *Translator   // panics if not set
+func LocaleFromContext(c *echo.Context) string
+func DirectionFromContext(c *echo.Context) string
 ```
 
 ---
@@ -3721,7 +3721,7 @@ func (c *Client) For(ctx context.Context, w Who) context.Context // background j
 func (c *Client) Middleware(who WhoFunc) echo.MiddlewareFunc
 
 type Who struct{ SubjectID string; Roles []string }
-type WhoFunc func(c echo.Context) Who
+type WhoFunc func(c *echo.Context) Who
 ```
 
 `Start` returns a load error but the client stays usable (serves code defaults,

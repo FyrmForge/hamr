@@ -35,7 +35,7 @@ Iteration 13 named the deeper issue: the server pushing HTML to the client on it
 
 - **Components-struct bundle** — default. Each component package owns a `*Component` struct (deps captured, methods for View + actions). App boot builds a `Components` bundle. Page handlers receive the bundle.
 - **Inline templ call** — when one-off; component package exposes a top-level `View(e, p, deps)` function. No bundle.
-- **Ctx-stash** — for singleton-per-request values (current user, current account, sidebar nav). Middleware kicks off the load and stashes on `echo.Context` via a private key. Templ pulls via the package's `Render(e)`.
+- **Ctx-stash** — for singleton-per-request values (current user, current account, sidebar nav). Middleware kicks off the load and stashes on `*echo.Context` via a private key. Templ pulls via the package's `Render(e)`.
 
 ## Key decisions (what's OUT)
 

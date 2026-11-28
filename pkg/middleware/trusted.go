@@ -5,7 +5,7 @@ import (
 	"net"
 
 	"github.com/FyrmForge/hamr/pkg/ctx"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 const (
@@ -70,7 +70,7 @@ func TrustedSubjectWithConfig(cfg TrustedSubjectConfig) echo.MiddlewareFunc {
 	}
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			if !trustedRequest(c, cfg.SharedSecret, secretHeader, cidrGate, nets) {
 				return next(c) // untrusted source: do not establish a subject
 			}
@@ -85,7 +85,7 @@ func TrustedSubjectWithConfig(cfg TrustedSubjectConfig) echo.MiddlewareFunc {
 // trustedRequest reports whether the request satisfies every configured gate.
 // With no gate configured (no secret, no CIDRs) it returns true — the legacy
 // ungated behaviour.
-func trustedRequest(c echo.Context, secret, secretHeader string, cidrGate bool, nets []*net.IPNet) bool {
+func trustedRequest(c *echo.Context, secret, secretHeader string, cidrGate bool, nets []*net.IPNet) bool {
 	if secret != "" {
 		got := c.Request().Header.Get(secretHeader)
 		if subtle.ConstantTimeCompare([]byte(got), []byte(secret)) != 1 {

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/middleware"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -27,7 +27,7 @@ func runTrusted(t *testing.T, mw echo.MiddlewareFunc, headers map[string]string,
 	c := e.NewContext(req, rec)
 
 	var got string
-	h := mw(func(c echo.Context) error {
+	h := mw(func(c *echo.Context) error {
 		got = middleware.GetSubjectID(c)
 		return c.String(http.StatusOK, "ok")
 	})

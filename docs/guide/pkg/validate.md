@@ -231,7 +231,7 @@ validate.Field("password", validate.Required).WithRenderer(customRenderer)
 
 ```go
 validate.Field("password_confirm", validate.Required).
-    WithCtx(func(c echo.Context, value string) string {
+    WithCtx(func(c *echo.Context, value string) string {
         if value != c.FormValue("password") {
             return "Passwords do not match"
         }
@@ -268,7 +268,7 @@ Unknown fields return an empty/no-error response.
 ```go
 // Type aliases
 type Rule = func(string) string
-type CtxRule = func(echo.Context, string) string
+type CtxRule = func(*echo.Context, string) string
 
 // Rule helpers
 func WithMsg(rule Rule, msg string) Rule
@@ -335,7 +335,7 @@ func Register(name string, fn func(string) string)
 func Run(name, value string) string
 
 // Form API
-type FieldRenderer func(c echo.Context, field, errMsg string) error
+type FieldRenderer func(c *echo.Context, field, errMsg string) error
 type FormOption interface{ apply(*formConfig) }
 
 func NewForm(opts ...FormOption) Form
@@ -349,6 +349,6 @@ func FieldMsg(name, msg string, rules ...Rule) FieldBuilder
 func (fb FieldBuilder) WithRenderer(fn FieldRenderer) FieldBuilder
 func (fb FieldBuilder) WithCtx(rules ...CtxRule) FieldBuilder
 
-func (f Form) Validate(c echo.Context) map[string]string
+func (f Form) Validate(c *echo.Context) map[string]string
 func (f Form) ValidationHandler(paramName string) echo.HandlerFunc
 ```

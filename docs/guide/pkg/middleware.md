@@ -51,7 +51,7 @@ site.Use(middleware.ErrorPages(components.ErrorPage,
 1. Calls the next handler
 2. If no error, passes through
 3. Extracts code/message from `*echo.HTTPError` (defaults to 500)
-4. Skips if `c.Response().Committed`
+4. Skips if the response is already committed
 5. Logs 5xx errors via `logging.FromContext`
 6. Looks up override for the code, falls back to default page
 7. Renders via `respond.HTML(c, code, page(code, message))`
@@ -227,7 +227,7 @@ apiGroup.Use(middleware.RateLimitWithConfig(middleware.RateLimitConfig{
     Rate:   100,
     Burst:  20,
     Window: time.Minute,
-    KeyFunc: func(c echo.Context) (string, error) {
+    KeyFunc: func(c *echo.Context) (string, error) {
         return c.RealIP(), nil
     },
 }))
@@ -373,7 +373,7 @@ Customize actor ID extraction:
 ```go
 e.Use(middleware.AuditWithConfig(middleware.AuditConfig{
     Logger: myLogger,
-    ActorIDFunc: func(c echo.Context) string {
+    ActorIDFunc: func(c *echo.Context) string {
         return c.Request().Header.Get("X-API-Key")
     },
 }))
@@ -405,7 +405,7 @@ Resolves locale from multiple sources in priority order:
 ```go
 dashGroup.Use(middleware.LocaleFromPreference(middleware.LocaleConfig{
     Bundle: bundle,
-    UserLocaleFunc: func(c echo.Context) string {
+    UserLocaleFunc: func(c *echo.Context) string {
         return currentUser(c).Locale // e.g. "fr-FR"
     },
 }))
@@ -454,8 +454,8 @@ func ErrorPages(defaultPage ErrorPage, overrides ...PageOverride) echo.Middlewar
 type LocaleConfig struct { ... }
 func LocaleFromPath(cfg LocaleConfig) echo.MiddlewareFunc
 func LocaleFromPreference(cfg LocaleConfig) echo.MiddlewareFunc
-func GetLocale(c echo.Context) string
-func GetDirection(c echo.Context) string
+func GetLocale(c *echo.Context) string
+func GetDirection(c *echo.Context) string
 
 // Auth
 type SubjectLoader func(ctx context.Context, subjectID string) (any, error)
@@ -468,8 +468,8 @@ func WithHXRedirect() BrowserAuthOption
 func (b *BrowserAuth) Load() echo.MiddlewareFunc
 func (b *BrowserAuth) RequireAuth() echo.MiddlewareFunc
 func (b *BrowserAuth) RequireNotAuth() echo.MiddlewareFunc
-func GetSubjectID(c echo.Context) string
-func GetSubject(c echo.Context) any
+func GetSubjectID(c *echo.Context) string
+func GetSubject(c *echo.Context) any
 
 // Trusted
 func TrustedSubject() echo.MiddlewareFunc
@@ -483,8 +483,8 @@ func RequireActive(checker ActiveChecker) echo.MiddlewareFunc
 // Flash
 func Flash() echo.MiddlewareFunc
 func FlashWithConfig(cfg FlashConfig) echo.MiddlewareFunc
-func SetFlash(c echo.Context, message string, flashType FlashType)
-func GetFlash(c echo.Context) *FlashMessage
+func SetFlash(c *echo.Context, message string, flashType FlashType)
+func GetFlash(c *echo.Context) *FlashMessage
 
 // Rate limiting
 func RateLimit(store RateLimitStore) echo.MiddlewareFunc

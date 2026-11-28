@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/FyrmForge/hamr/pkg/fingerprint"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // DefaultImmutableExtensions are file extensions treated as immutable assets.
@@ -72,7 +72,7 @@ func CacheControlWithConfig(cfg CacheConfig) echo.MiddlewareFunc {
 	staticHeader := fmt.Sprintf("public, max-age=%d", cfg.StaticMaxAge)
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			if cfg.DisableCaching {
 				c.Response().Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 				return next(c)

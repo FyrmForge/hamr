@@ -8,11 +8,11 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/validate"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // newCtx builds an Echo context with the given form values.
-func newCtx(values map[string]string) echo.Context {
+func newCtx(values map[string]string) *echo.Context {
 	e := echo.New()
 	form := make(url.Values, len(values))
 	for k, v := range values {
@@ -25,7 +25,7 @@ func newCtx(values map[string]string) echo.Context {
 }
 
 // newCtxWithParam builds an Echo context with form values and a route param.
-func newCtxWithParam(values map[string]string, paramName, paramValue string) echo.Context {
+func newCtxWithParam(values map[string]string, paramName, paramValue string) *echo.Context {
 	e := echo.New()
 	form := make(url.Values, len(values))
 	for k, v := range values {
@@ -35,8 +35,7 @@ func newCtxWithParam(values map[string]string, paramName, paramValue string) ech
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationForm)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames(paramName)
-	c.SetParamValues(paramValue)
+	c.SetPathValues(echo.PathValues{{Name: paramName, Value: paramValue}})
 	return c
 }
 
@@ -181,7 +180,7 @@ func TestForm_Validate_ShortCircuit_WithGeneralError(t *testing.T) {
 func TestForm_Validate_WithCtx(t *testing.T) {
 	f := validate.NewForm(
 		validate.Field("password", validate.Required).
-			WithCtx(func(c echo.Context, value string) string {
+			WithCtx(func(c *echo.Context, value string) string {
 				if value != c.FormValue("password_confirm") {
 					return "Passwords do not match"
 				}
@@ -206,7 +205,7 @@ func TestForm_Validate_CtxRulesSkippedWhenStandardRuleFails(t *testing.T) {
 	ctxRuleCalled := false
 	f := validate.NewForm(
 		validate.Field("password", validate.Required).
-			WithCtx(func(c echo.Context, value string) string {
+			WithCtx(func(c *echo.Context, value string) string {
 				ctxRuleCalled = true
 				return "should not run"
 			}),
@@ -226,7 +225,7 @@ func TestForm_Validate_CtxRulesSkippedWhenStandardRuleFails(t *testing.T) {
 func TestForm_Validate_FieldMsgWithCtx(t *testing.T) {
 	f := validate.NewForm(
 		validate.FieldMsg("password", "Password is invalid", validate.Required).
-			WithCtx(func(c echo.Context, value string) string {
+			WithCtx(func(c *echo.Context, value string) string {
 				if value != c.FormValue("password_confirm") {
 					return "Passwords do not match"
 				}
@@ -284,7 +283,7 @@ func TestForm_Validate_EmptyOrInForm(t *testing.T) {
 
 func TestForm_ValidationHandler_ValidField(t *testing.T) {
 	var rendered string
-	renderer := func(c echo.Context, field, errMsg string) error {
+	renderer := func(c *echo.Context, field, errMsg string) error {
 		rendered = field + ":" + errMsg
 		return c.String(http.StatusOK, errMsg)
 	}
@@ -304,7 +303,7 @@ func TestForm_ValidationHandler_ValidField(t *testing.T) {
 
 func TestForm_ValidationHandler_InvalidField(t *testing.T) {
 	var rendered string
-	renderer := func(c echo.Context, field, errMsg string) error {
+	renderer := func(c *echo.Context, field, errMsg string) error {
 		rendered = field + ":" + errMsg
 		status := http.StatusOK
 		if errMsg != "" {
@@ -328,7 +327,7 @@ func TestForm_ValidationHandler_InvalidField(t *testing.T) {
 
 func TestForm_ValidationHandler_UnknownField(t *testing.T) {
 	var rendered string
-	renderer := func(c echo.Context, field, errMsg string) error {
+	renderer := func(c *echo.Context, field, errMsg string) error {
 		rendered = field + ":" + errMsg
 		return c.String(http.StatusOK, errMsg)
 	}
@@ -348,13 +347,13 @@ func TestForm_ValidationHandler_UnknownField(t *testing.T) {
 
 func TestForm_ValidationHandler_PerFieldRenderer(t *testing.T) {
 	formRendered := false
-	formRenderer := func(c echo.Context, field, errMsg string) error {
+	formRenderer := func(c *echo.Context, field, errMsg string) error {
 		formRendered = true
 		return c.String(http.StatusOK, errMsg)
 	}
 
 	var fieldRendered string
-	fieldRenderer := func(c echo.Context, field, errMsg string) error {
+	fieldRenderer := func(c *echo.Context, field, errMsg string) error {
 		fieldRendered = field + ":" + errMsg
 		return c.String(http.StatusOK, errMsg)
 	}
@@ -384,7 +383,11 @@ func TestForm_ValidationHandler_FallbackPlainText(t *testing.T) {
 	)
 
 	c := newCtxWithParam(map[string]string{"email": ""}, "field", "email")
-	rec := c.Response().Writer.(*httptest.ResponseRecorder)
+	resp, err := echo.UnwrapResponse(c.Response())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := resp.Unwrap().(*httptest.ResponseRecorder)
 	handler := f.ValidationHandler("field")
 	if err := handler(c); err != nil {
 		t.Fatal(err)
@@ -396,7 +399,7 @@ func TestForm_ValidationHandler_FallbackPlainText(t *testing.T) {
 
 func TestForm_ValidationHandler_WithTrim(t *testing.T) {
 	var rendered string
-	renderer := func(c echo.Context, field, errMsg string) error {
+	renderer := func(c *echo.Context, field, errMsg string) error {
 		rendered = errMsg
 		return c.String(http.StatusOK, errMsg)
 	}
@@ -417,7 +420,7 @@ func TestForm_ValidationHandler_WithTrim(t *testing.T) {
 
 func TestForm_ValidationHandler_WithCtx(t *testing.T) {
 	var rendered string
-	renderer := func(c echo.Context, field, errMsg string) error {
+	renderer := func(c *echo.Context, field, errMsg string) error {
 		rendered = field + ":" + errMsg
 		return c.String(http.StatusOK, errMsg)
 	}
@@ -425,7 +428,7 @@ func TestForm_ValidationHandler_WithCtx(t *testing.T) {
 	f := validate.NewForm(
 		validate.WithOOBRenderer(renderer),
 		validate.Field("password_confirm", validate.Required).
-			WithCtx(func(c echo.Context, value string) string {
+			WithCtx(func(c *echo.Context, value string) string {
 				if value != c.FormValue("password") {
 					return "Passwords do not match"
 				}
@@ -462,14 +465,14 @@ func TestForm_ValidationHandler_WithCtx(t *testing.T) {
 
 func TestFieldBuilder_Chaining(t *testing.T) {
 	// Ensure chaining works without panics and produces a valid form.
-	renderer := func(c echo.Context, field, errMsg string) error {
+	renderer := func(c *echo.Context, field, errMsg string) error {
 		return c.String(http.StatusOK, errMsg)
 	}
 
 	f := validate.NewForm(
 		validate.Field("password", validate.Required).
 			WithRenderer(renderer).
-			WithCtx(func(c echo.Context, value string) string {
+			WithCtx(func(c *echo.Context, value string) string {
 				return ""
 			}),
 	)

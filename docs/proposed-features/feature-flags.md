@@ -116,7 +116,7 @@ func (c *Client) For(ctx context.Context, w Who) context.Context // jobs
 func (c *Client) Set(ctx context.Context, r Rule) error
 
 type Who struct{ SubjectID string; Roles []string }
-type WhoFunc func(echo.Context) Who
+type WhoFunc func(*echo.Context) Who
 
 type Rule struct {
     Key      string

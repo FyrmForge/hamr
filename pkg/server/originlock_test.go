@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -29,11 +29,11 @@ func lockedServer(t *testing.T, cfg OriginSecretConfig, opts ...Option) *Server 
 	t.Helper()
 	s, err := New(append([]Option{WithOriginSecret(cfg)}, opts...)...)
 	require.NoError(t, err)
-	ok := func(c echo.Context) error { return c.String(http.StatusOK, "ok") }
+	ok := func(c *echo.Context) error { return c.String(http.StatusOK, "ok") }
 	s.GET("/", ok)
 	s.GET("/api/health", ok)
 	s.GET("/api/:x", ok)
-	s.GET("/ip", func(c echo.Context) error { return c.String(http.StatusOK, c.RealIP()) })
+	s.GET("/ip", func(c *echo.Context) error { return c.String(http.StatusOK, c.RealIP()) })
 	return s
 }
 
@@ -100,7 +100,7 @@ func TestOriginSecret_doesNotChangeRealIP(t *testing.T) {
 	locked := lockedServer(t, OriginSecretConfig{Secret: testSecret})
 	plain, err := New()
 	require.NoError(t, err)
-	plain.GET("/ip", func(c echo.Context) error { return c.String(http.StatusOK, c.RealIP()) })
+	plain.GET("/ip", func(c *echo.Context) error { return c.String(http.StatusOK, c.RealIP()) })
 	assert.Equal(t, doReq(plain, http.MethodGet, "/ip", h).Body.String(), doReq(locked, http.MethodGet, "/ip", h).Body.String())
 }
 

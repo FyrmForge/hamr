@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/FyrmForge/hamr/pkg/middleware"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -112,7 +112,7 @@ func TestRateLimit_setsHeaders(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.RateLimit(store)(func(c echo.Context) error {
+	handler := middleware.RateLimit(store)(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -132,7 +132,7 @@ func TestRateLimit_returns429(t *testing.T) {
 		Store: store,
 		Rate:  1,
 		Burst: 0,
-		KeyFunc: func(c echo.Context) (string, error) {
+		KeyFunc: func(c *echo.Context) (string, error) {
 			return "test-key", nil
 		},
 	})
@@ -141,7 +141,7 @@ func TestRateLimit_returns429(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 	err := handler(c)
@@ -151,7 +151,7 @@ func TestRateLimit_returns429(t *testing.T) {
 	req2 := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec2 := httptest.NewRecorder()
 	c2 := e.NewContext(req2, rec2)
-	handler2 := mw(func(c echo.Context) error {
+	handler2 := mw(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 	err2 := handler2(c2)
@@ -170,7 +170,7 @@ func TestRateLimit_customKeyFunc(t *testing.T) {
 		Store: store,
 		Rate:  1,
 		Burst: 0,
-		KeyFunc: func(c echo.Context) (string, error) {
+		KeyFunc: func(c *echo.Context) (string, error) {
 			return c.Request().Header.Get("X-API-Key"), nil
 		},
 	})
@@ -180,7 +180,7 @@ func TestRateLimit_customKeyFunc(t *testing.T) {
 	req.Header.Set("X-API-Key", "key-a")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	err := mw(func(c echo.Context) error {
+	err := mw(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})(c)
 	require.NoError(t, err)
@@ -190,7 +190,7 @@ func TestRateLimit_customKeyFunc(t *testing.T) {
 	req2.Header.Set("X-API-Key", "key-a")
 	rec2 := httptest.NewRecorder()
 	c2 := e.NewContext(req2, rec2)
-	err2 := mw(func(c echo.Context) error {
+	err2 := mw(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})(c2)
 	require.Error(t, err2)
@@ -200,7 +200,7 @@ func TestRateLimit_customKeyFunc(t *testing.T) {
 	req3.Header.Set("X-API-Key", "key-b")
 	rec3 := httptest.NewRecorder()
 	c3 := e.NewContext(req3, rec3)
-	err3 := mw(func(c echo.Context) error {
+	err3 := mw(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})(c3)
 	require.NoError(t, err3)
@@ -218,7 +218,7 @@ func TestRateLimit_failOpen(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	err := mw(func(c echo.Context) error {
+	err := mw(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})(c)
 	require.NoError(t, err)
@@ -238,7 +238,7 @@ func TestRateLimit_failClosed(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	err := mw(func(c echo.Context) error {
+	err := mw(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})(c)
 	require.Error(t, err)
@@ -263,7 +263,7 @@ func TestRateLimit_defaultsToIP(t *testing.T) {
 		req.Header.Set("X-Real-Ip", "10.0.0.1")
 		rec := httptest.NewRecorder()
 		c := e.NewContext(req, rec)
-		err := mw(func(c echo.Context) error {
+		err := mw(func(c *echo.Context) error {
 			return c.String(http.StatusOK, "ok")
 		})(c)
 		require.NoError(t, err)

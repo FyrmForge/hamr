@@ -20,7 +20,7 @@ dedicated API endpoints. Error handling is done via the `ErrorPages` middleware
 Render a templ component:
 
 ```go
-func (h *Handler) Home(c echo.Context) error {
+func (h *Handler) Home(c *echo.Context) error {
     return respond.HTML(c, http.StatusOK, templates.HomePage())
 }
 ```
@@ -32,7 +32,7 @@ a committed `200` with a truncated body.
 ## JSON Responses
 
 ```go
-func (h *Handler) GetUser(c echo.Context) error {
+func (h *Handler) GetUser(c *echo.Context) error {
     user, err := h.users.Get(ctx, id)
     if err != nil {
         return echo.NewHTTPError(http.StatusNotFound, "User not found")
@@ -80,9 +80,9 @@ return respond.JSON(c, http.StatusOK, respond.PagedResponse[User]{
 
 ```go
 // Responses
-func HTML(c echo.Context, status int, component templ.Component) error
-func JSON(c echo.Context, status int, data any) error
-func Redirect(c echo.Context, url string) error
+func HTML(c *echo.Context, status int, component templ.Component) error
+func JSON(c *echo.Context, status int, data any) error
+func Redirect(c *echo.Context, url string) error
 
 // Pagination
 type Page struct {
@@ -97,6 +97,6 @@ type PagedResponse[T any] struct {
     Data []T
     Page Page
 }
-func ParsePagination(c echo.Context, defaultSize int) (page, size int)
+func ParsePagination(c *echo.Context, defaultSize int) (page, size int)
 func NewPage(page, size, total int) Page
 ```

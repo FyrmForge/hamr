@@ -1,11 +1,11 @@
 package components
 
 import (
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/FyrmForge/hamr/pkg/middleware"
 )
 
-templ Layout(c echo.Context, title string) {
+templ Layout(c *echo.Context, title string) {
 	<!DOCTYPE html>
 {{- if .IncludeLocale}}
 	<html lang={ middleware.GetLocale(c) } dir={ middleware.GetDirection(c) } class="dark">

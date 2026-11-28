@@ -18,7 +18,7 @@ import (
 
 	"github.com/FyrmForge/hamr/pkg/storage"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // Size constants.
@@ -394,14 +394,14 @@ func scopedServeKey(reqPath, urlPrefix, category string) (key string, ok bool) {
 // The local and S3 image/video serve paths are identical apart from that
 // mapping, so all four route through here.
 func serveStorageObject(store storage.FileStorage, urlPrefix, category string, contentType func(ext string) string) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// Confine the request to this store's own "category/…" keys; for S3
 		// stores urlPrefix is empty, so this also strips the leading slash.
 		// Without it the handler would proxy any object in the bucket, defeating
 		// the store's access model (incl. signed-URL-only).
 		storagePath, ok := scopedServeKey(c.Request().URL.Path, urlPrefix, category)
 		if !ok {
-			return echo.NewHTTPError(http.StatusNotFound)
+			return echo.NewHTTPError(http.StatusNotFound, "")
 		}
 
 		rc, err := store.Open(c.Request().Context(), storagePath)
@@ -411,9 +411,9 @@ func serveStorageObject(store storage.FileStorage, urlPrefix, category string, c
 			// fault isn't masked as a missing asset. errors.Is unwraps the
 			// storage layer's fmt.Errorf("%w") chain; os.IsNotExist would not.
 			if errors.Is(err, fs.ErrNotExist) {
-				return echo.NewHTTPError(http.StatusNotFound)
+				return echo.NewHTTPError(http.StatusNotFound, "")
 			}
-			return echo.NewHTTPError(http.StatusInternalServerError)
+			return echo.NewHTTPError(http.StatusInternalServerError, "")
 		}
 		defer func() { _ = rc.Close() }()
 

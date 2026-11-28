@@ -1,9 +1,10 @@
-// Package server wraps Echo v4 with functional options, production-safe
+// Package server wraps Echo v5 with functional options, production-safe
 // defaults, and graceful shutdown.
 package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -18,14 +19,15 @@ import (
 
 	"github.com/FyrmForge/hamr/pkg/logging"
 	"github.com/FyrmForge/hamr/pkg/middleware"
-	"github.com/labstack/echo/v4"
-	echoMw "github.com/labstack/echo/v4/middleware"
+	"github.com/labstack/echo/v5"
+	echoMw "github.com/labstack/echo/v5/middleware"
 	"github.com/labstack/gommon/bytes"
 )
 
 // Server wraps an Echo instance with lifecycle management.
 type Server struct {
 	echo *echo.Echo
+	srv  *http.Server
 
 	host            string
 	port            int
@@ -79,7 +81,8 @@ func New(opts ...Option) (*Server, error) {
 	if s.shutdownTimeout <= 0 {
 		return nil, fmt.Errorf("server: shutdown timeout must be positive, got %v", s.shutdownTimeout)
 	}
-	if _, err := bytes.Parse(s.maxBodySize); err != nil {
+	maxBodyBytes, err := bytes.Parse(s.maxBodySize)
+	if err != nil {
 		return nil, fmt.Errorf("server: invalid max body size %q: %w", s.maxBodySize, err)
 	}
 	if s.embeddedFS != nil && s.embeddedPrefix == "" {
@@ -98,17 +101,22 @@ func New(opts ...Option) (*Server, error) {
 		return nil, err
 	}
 
-	e := echo.New()
-	e.HideBanner = true
-	e.HidePort = true
-	// Controls how c.RealIP() derives the client IP, which is the default
-	// rate-limit key. Without trusted proxies this ignores X-Forwarded-For,
-	// closing the spoof-a-header-to-get-a-fresh-bucket bypass. Read through a
-	// pointer so the Cloudflare refresh can swap it while serving.
-	e.IPExtractor = func(r *http.Request) string { return (*s.ipExtractor.Load())(r) }
-	// Same trust set for c.Scheme(): X-Forwarded-Proto is honoured only from the
-	// configured proxies (echo's default trusts any private/loopback peer).
-	e.SchemeExtractor = func(r *http.Request) string { return (*s.schemeExtractor.Load())(r) }
+	// Echo's router answers HEAD from the GET route (an explicit HEAD route
+	// still wins), so curl -I, uptime monitors and link checkers work. The
+	// handler runs once with Method HEAD and the body is discarded.
+	// AllowOverwritingRoute keeps echo's default of re-registering a route.
+	e := echo.NewWithConfig(echo.Config{
+		Logger: slog.Default(),
+		Router: echo.NewRouter(echo.RouterConfig{AllowOverwritingRoute: true, AutoHandleHEAD: true}),
+		// Controls how c.RealIP() derives the client IP, which is the default
+		// rate-limit key. Without trusted proxies this ignores X-Forwarded-For,
+		// closing the spoof-a-header-to-get-a-fresh-bucket bypass. Read through a
+		// pointer so the Cloudflare refresh can swap it while serving.
+		IPExtractor: func(r *http.Request) string { return (*s.ipExtractor.Load())(r) },
+		// Same trust set for c.Scheme(): X-Forwarded-Proto is honoured only from the
+		// configured proxies (echo's default trusts any private/loopback peer).
+		SchemeExtractor: func(r *http.Request) string { return (*s.schemeExtractor.Load())(r) },
+	})
 
 	// Origin lock runs first so nothing (routing, static files, other Pre
 	// middleware) answers a request that skipped the CDN/proxy.
@@ -122,54 +130,31 @@ func New(opts ...Option) (*Server, error) {
 	// (redirects, locale handling) and 404s carry it too.
 	if s.noIndex {
 		e.Pre(func(next echo.HandlerFunc) echo.HandlerFunc {
-			return func(c echo.Context) error {
+			return func(c *echo.Context) error {
 				c.Response().Header().Set("X-Robots-Tag", "noindex, nofollow")
 				return next(c)
 			}
 		})
 	}
 
-	// Workaround: Echo v4 does not route HEAD requests to GET handlers, so
-	// curl -I, uptime monitors and link checkers would get 404/405. Echo
-	// routes on the *http.Request it captured in ServeHTTP and ignores
-	// c.SetRequest, so a Pre-only rewrite is not enough. Instead, unless the
-	// app registered its own HEAD route for the path, re-dispatch a GET copy
-	// through e.ServeHTTP. The copy is marked, and the first Use middleware
-	// flips its Method back to HEAD after routing, so handlers, loggers and
-	// http.ServeContent see HEAD. net/http still holds the original HEAD
-	// request and discards body writes itself.
-	e.Pre(func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
-			r := c.Request()
-			if r.Method != http.MethodHead || hasHeadRoute(c.Echo(), r) {
-				return next(c)
-			}
-			r2 := r.WithContext(context.WithValue(r.Context(), headRewrittenKey{}, true))
-			r2.Method = http.MethodGet
-			c.Echo().ServeHTTP(c.Response().Writer, r2)
-			return nil
-		}
-	})
-	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
-			if r := c.Request(); r.Context().Value(headRewrittenKey{}) != nil {
-				r.Method = http.MethodHead // r is the private copy made above
-			}
-			return next(c)
-		}
-	})
-
 	// Production defaults — applied in order.
-	e.Use(echoMw.RecoverWithConfig(echoMw.RecoverConfig{
-		LogErrorFunc: func(c echo.Context, err error, stack []byte) error {
-			logging.FromContext(c.Request().Context()).Error("panic recovered",
-				"error", err.Error(),
-				"stack", string(stack),
-			)
+	// echo v5 Recover turns a panic into an echo PanicStackError; log it and
+	// hand the plain panic error on so the stack never reaches error pages.
+	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			err := next(c)
+			if pse, ok := errors.AsType[*echoMw.PanicStackError](err); ok {
+				logging.FromContext(c.Request().Context()).Error("panic recovered",
+					"error", pse.Err.Error(),
+					"stack", string(pse.Stack),
+				)
+				return pse.Err
+			}
 			return err
-		},
-	}))
-	e.Use(echoMw.BodyLimit(s.maxBodySize))
+		}
+	})
+	e.Use(echoMw.Recover())
+	e.Use(echoMw.BodyLimit(maxBodyBytes))
 	e.Use(echoMw.ContextTimeoutWithConfig(echoMw.ContextTimeoutConfig{
 		Timeout: s.timeout,
 	}))
@@ -182,7 +167,7 @@ func New(opts ...Option) (*Server, error) {
 		e.Use(echoMw.GzipWithConfig(echoMw.GzipConfig{
 			// Never wrap protocol upgrades: the gzip writer holds the 101
 			// status back across Hijack, so websockets never open.
-			Skipper: func(c echo.Context) bool {
+			Skipper: func(c *echo.Context) bool {
 				return c.Request().Header.Get("Upgrade") != "" ||
 					(userSkip != nil && userSkip(c))
 			},
@@ -220,6 +205,10 @@ func New(opts ...Option) (*Server, error) {
 	}
 
 	s.echo = e
+	s.srv = &http.Server{
+		Handler:  e,
+		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),
+	}
 	return s, nil
 }
 
@@ -306,27 +295,27 @@ func (s *Server) Addr() string {
 }
 
 // GET registers a GET route.
-func (s *Server) GET(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route {
+func (s *Server) GET(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo {
 	return s.echo.GET(path, h, m...)
 }
 
 // POST registers a POST route.
-func (s *Server) POST(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route {
+func (s *Server) POST(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo {
 	return s.echo.POST(path, h, m...)
 }
 
 // PUT registers a PUT route.
-func (s *Server) PUT(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route {
+func (s *Server) PUT(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo {
 	return s.echo.PUT(path, h, m...)
 }
 
 // DELETE registers a DELETE route.
-func (s *Server) DELETE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route {
+func (s *Server) DELETE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo {
 	return s.echo.DELETE(path, h, m...)
 }
 
 // PATCH registers a PATCH route.
-func (s *Server) PATCH(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route {
+func (s *Server) PATCH(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo {
 	return s.echo.PATCH(path, h, m...)
 }
 
@@ -345,7 +334,6 @@ func (s *Server) Start() error {
 	if err != nil {
 		return fmt.Errorf("server: listen %s: %w", addr, err)
 	}
-	s.echo.Listener = ln
 
 	if s.cloudflare {
 		refreshCtx, stopRefresh := context.WithCancel(context.Background())
@@ -355,7 +343,7 @@ func (s *Server) Start() error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		if err := s.echo.Start(addr); err != nil && err != http.ErrServerClosed {
+		if err := s.srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}
 		close(errCh)
@@ -392,26 +380,7 @@ func (s *Server) Start() error {
 	return nil
 }
 
-// Shutdown shuts down the Echo server gracefully.
+// Shutdown shuts down the HTTP server gracefully.
 func (s *Server) Shutdown(ctx context.Context) error {
-	return s.echo.Shutdown(ctx)
-}
-
-// headRewrittenKey marks the GET copy of a HEAD request (see New).
-type headRewrittenKey struct{}
-
-// hasHeadRoute reports whether the app registered its own HEAD route matching
-// r. Find on a scratch context resolves the path to a route pattern (or to a
-// 404/405/group-not-found pattern); a real HEAD route is then one whose Method
-// is HEAD and Path equals that pattern. Not-found catch-alls have Method
-// echo.RouteNotFound, so they never match.
-func hasHeadRoute(e *echo.Echo, r *http.Request) bool {
-	sc := e.NewContext(r, nil)
-	e.Router().Find(http.MethodHead, echo.GetPath(r), sc)
-	for _, rt := range e.Routes() {
-		if rt.Method == http.MethodHead && rt.Path == sc.Path() {
-			return true
-		}
-	}
-	return false
+	return s.srv.Shutdown(ctx)
 }

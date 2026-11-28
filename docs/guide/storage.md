@@ -179,7 +179,7 @@ On any error after the first save, the method best-effort deletes any variants a
 
 ```go
 // POST /settings/avatar
-func (h *handler) UploadAvatar(c echo.Context) error {
+func (h *handler) UploadAvatar(c *echo.Context) error {
     fh, err := c.FormFile("avatar")
     if err != nil {
         return echo.NewHTTPError(http.StatusBadRequest, "missing file")

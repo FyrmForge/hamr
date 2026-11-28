@@ -6,7 +6,7 @@ import (
 
 	"github.com/FyrmForge/hamr/pkg/ctx"
 	"github.com/FyrmForge/hamr/pkg/i18n"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"golang.org/x/text/language"
 )
 
@@ -17,7 +17,7 @@ type LocaleConfig struct {
 	CookieMaxAge   int    // default: 31536000 (1 year)
 	CookieSecure   bool
 	DefaultLocale  string                      // from bundle if empty
-	UserLocaleFunc func(c echo.Context) string // optional: load from user preference
+	UserLocaleFunc func(c *echo.Context) string // optional: load from user preference
 }
 
 func (cfg *LocaleConfig) defaults() {
@@ -49,7 +49,7 @@ func LocaleFromPath(cfg LocaleConfig) echo.MiddlewareFunc {
 	cfg.defaults()
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			path := c.Request().URL.Path
 
 			// Extract first path segment.
@@ -95,7 +95,7 @@ func LocaleFromPreference(cfg LocaleConfig) echo.MiddlewareFunc {
 	matcher := language.NewMatcher(tags)
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			locale := ""
 
 			// 1. User preference function.
@@ -149,7 +149,7 @@ func LocaleFromPreference(cfg LocaleConfig) echo.MiddlewareFunc {
 	}
 }
 
-func setLocaleContext(c echo.Context, cfg LocaleConfig, locale string) {
+func setLocaleContext(c *echo.Context, cfg LocaleConfig, locale string) {
 	tr := cfg.Bundle.Translator(locale)
 	ctx.Set(c, ctx.TranslatorKey, any(tr))
 	ctx.Set(c, ctx.LocaleKey, locale)
@@ -170,12 +170,12 @@ func setLocaleContext(c echo.Context, cfg LocaleConfig, locale string) {
 }
 
 // GetLocale is a convenience helper that returns the locale from the context.
-func GetLocale(c echo.Context) string {
+func GetLocale(c *echo.Context) string {
 	return i18n.LocaleFromContext(c)
 }
 
 // GetDirection is a convenience helper that returns the text direction from
 // the context's translator.
-func GetDirection(c echo.Context) string {
+func GetDirection(c *echo.Context) string {
 	return i18n.DirectionFromContext(c)
 }

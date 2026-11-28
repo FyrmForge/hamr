@@ -429,7 +429,7 @@ Pseudo-code:
 
 ```go
 func HandleAction(registry *Registry, secret []byte) echo.HandlerFunc {
-    return func(c echo.Context) error {
+    return func(c *echo.Context) error {
         token := c.FormValue("__live")
         action := c.FormValue("action")
 

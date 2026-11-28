@@ -8,7 +8,7 @@ import (
 	"github.com/FyrmForge/hamr/pkg/ctx"
 	"github.com/FyrmForge/hamr/pkg/htmx"
 	"github.com/FyrmForge/hamr/pkg/logging"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // SubjectLoader loads a subject by ID. Projects provide their own
@@ -75,7 +75,7 @@ func NewBrowserAuth(sm *auth.SessionManager, opts ...BrowserAuthOption) *Browser
 //   - Valid session → set SubjectIDKey, SessionKey, SubjectKey in ctx, enrich logger
 func (b *BrowserAuth) Load() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			cookie, err := c.Cookie(b.sessionMgr.CookieName())
 			if err != nil {
 				// No cookie — continue without auth state.
@@ -123,7 +123,7 @@ func (b *BrowserAuth) Load() echo.MiddlewareFunc {
 // No subject in ctx → redirect to LoginRedirect (303 or HX-Redirect).
 func (b *BrowserAuth) RequireAuth() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			if GetSubjectID(c) == "" {
 				return b.redirect(c, b.loginRedirect)
 			}
@@ -139,7 +139,7 @@ func (b *BrowserAuth) RequireAuth() echo.MiddlewareFunc {
 // Subject in ctx → redirect to HomeRedirect (303 or HX-Redirect).
 func (b *BrowserAuth) RequireNotAuth() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			if GetSubjectID(c) != "" {
 				return b.redirect(c, b.homeRedirect)
 			}
@@ -150,7 +150,7 @@ func (b *BrowserAuth) RequireNotAuth() echo.MiddlewareFunc {
 
 // clearCookie sets a cookie-clearing header so the browser stops sending the
 // stale session cookie.
-func (b *BrowserAuth) clearCookie(c echo.Context) {
+func (b *BrowserAuth) clearCookie(c *echo.Context) {
 	c.SetCookie(&http.Cookie{
 		Name:     b.sessionMgr.CookieName(),
 		Path:     b.sessionMgr.CookiePath(),
@@ -164,7 +164,7 @@ func (b *BrowserAuth) clearCookie(c echo.Context) {
 
 // redirect sends a 303 redirect or sets the HX-Redirect header depending on
 // the hxRedirect flag.
-func (b *BrowserAuth) redirect(c echo.Context, url string) error {
+func (b *BrowserAuth) redirect(c *echo.Context, url string) error {
 	if b.hxRedirect && htmx.IsHTMX(c.Request()) {
 		c.Response().Header().Set("HX-Redirect", url)
 		return c.NoContent(http.StatusOK)

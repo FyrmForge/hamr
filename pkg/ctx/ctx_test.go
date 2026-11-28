@@ -6,12 +6,12 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/ctx"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func newEchoContext() echo.Context {
+func newEchoContext() *echo.Context {
 	e := echo.New()
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	w := httptest.NewRecorder()
@@ -203,7 +203,7 @@ func TestPreDefinedKeys(t *testing.T) {
 }
 
 // Components render outside a request — the scaffold's error page calls
-// @Layout(nil, ...) because middleware.ErrorPages has no echo.Context to pass
+// @Layout(nil, ...) because middleware.ErrorPages has no *echo.Context to pass
 // down — so the accessors have to tolerate a nil context instead of taking the
 // whole page down with a recovered panic and a 500.
 func TestGet_NilContext(t *testing.T) {
@@ -224,10 +224,10 @@ func TestGet_NilContext(t *testing.T) {
 }
 
 func TestMustGet_NilContextPanicsClearly(t *testing.T) {
-	assert.PanicsWithValue(t, "ctx: nil echo.Context for key subject_id", func() {
+	assert.PanicsWithValue(t, "ctx: nil *echo.Context for key subject_id", func() {
 		ctx.MustGet(nil, ctx.NewKey[string]("subject_id"))
 	})
-	assert.PanicsWithValue(t, "ctx: nil echo.Context for key subject", func() {
+	assert.PanicsWithValue(t, "ctx: nil *echo.Context for key subject", func() {
 		ctx.MustGetAs[string](nil, ctx.NewKey[any]("subject"))
 	})
 }

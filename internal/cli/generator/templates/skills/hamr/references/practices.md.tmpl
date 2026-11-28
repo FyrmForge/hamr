@@ -139,7 +139,7 @@ HAMR is HTMX-first. Handlers return HTML fragments; HTMX swaps them into the DOM
 Every "this page can be hit directly or loaded via HTMX" handler follows the same shape:
 
 ```go
-func (h *Handler) UserList(c echo.Context) error {
+func (h *Handler) UserList(c *echo.Context) error {
     users, err := h.store.List(c.Request().Context())
     if err != nil {
         return err

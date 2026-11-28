@@ -6,7 +6,7 @@ import (
 {{- end}}
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 {{- if .WithAuth}}
 	"github.com/FyrmForge/hamr/pkg/auth"
@@ -46,7 +46,7 @@ func RegisterRoutes(srv *server.Server, deps *Deps) {
 	//   api.GET("/me", meHandler, authmw.RequireAuth())
 {{- end}}
 
-	api.GET("/health", func(c echo.Context) error {
+	api.GET("/health", func(c *echo.Context) error {
 {{- if .WithDB}}
 		if err := deps.Store.Health(c.Request().Context()); err != nil {
 			return c.JSON(http.StatusServiceUnavailable, map[string]string{

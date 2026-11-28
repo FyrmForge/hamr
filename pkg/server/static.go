@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // staticRoute holds a path and its handler for build-time generation.
@@ -24,11 +24,13 @@ type staticRoute struct {
 func (s *Server) StaticPage(path string, handler echo.HandlerFunc) {
 	s.staticPages = append(s.staticPages, staticRoute{path: path, handler: handler})
 
-	s.echo.GET(path, func(c echo.Context) error {
+	s.echo.GET(path, func(c *echo.Context) error {
 		if s.generatedDir != "" {
 			file := staticPathToFile(s.generatedDir, path)
 			if _, err := os.Stat(file); err == nil {
-				return c.File(file)
+				// Rooted at generatedDir: echo v5's c.File resolves against the
+				// working directory, so an absolute dir outside it would 404.
+				return c.FileFS(staticPathToFile("", path), os.DirFS(s.generatedDir))
 			}
 		}
 		return handler(c)

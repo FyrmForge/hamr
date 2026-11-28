@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/i18n"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -40,7 +40,7 @@ func TestLocaleFromPath_RouterIntegration(t *testing.T) {
 	e.Pre(LocaleFromPath(LocaleConfig{Bundle: bundle}))
 
 	var capturedLocale string
-	e.GET("/about", func(c echo.Context) error {
+	e.GET("/about", func(c *echo.Context) error {
 		capturedLocale = GetLocale(c)
 		return c.String(http.StatusOK, "ok")
 	})
@@ -59,7 +59,7 @@ func TestLocaleFromPath_RootPath(t *testing.T) {
 	e.Pre(LocaleFromPath(LocaleConfig{Bundle: bundle}))
 
 	var capturedLocale string
-	e.GET("/", func(c echo.Context) error {
+	e.GET("/", func(c *echo.Context) error {
 		capturedLocale = GetLocale(c)
 		return c.String(http.StatusOK, "ok")
 	})
@@ -77,7 +77,7 @@ func TestLocaleFromPath_NoLocaleRedirects(t *testing.T) {
 	e := echo.New()
 	e.Pre(LocaleFromPath(LocaleConfig{Bundle: bundle}))
 
-	e.GET("/about", func(c echo.Context) error {
+	e.GET("/about", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -94,7 +94,7 @@ func TestLocaleFromPath_PostRedirects307(t *testing.T) {
 	e := echo.New()
 	e.Pre(LocaleFromPath(LocaleConfig{Bundle: bundle}))
 
-	e.POST("/submit", func(c echo.Context) error {
+	e.POST("/submit", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -111,7 +111,7 @@ func TestLocaleFromPath_SetsCookie(t *testing.T) {
 	e := echo.New()
 	e.Pre(LocaleFromPath(LocaleConfig{Bundle: bundle}))
 
-	e.GET("/page", func(c echo.Context) error {
+	e.GET("/page", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -137,7 +137,7 @@ func TestLocaleFromPath_UnknownSegmentNotStripped(t *testing.T) {
 	e.Pre(LocaleFromPath(LocaleConfig{Bundle: bundle}))
 
 	// "xx" is not a supported locale — should redirect, not treat as path.
-	e.GET("/xx/about", func(c echo.Context) error {
+	e.GET("/xx/about", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -154,7 +154,7 @@ func TestLocaleFromPath_RedirectPreservesQueryString(t *testing.T) {
 	e := echo.New()
 	e.Pre(LocaleFromPath(LocaleConfig{Bundle: bundle}))
 
-	e.GET("/search", func(c echo.Context) error {
+	e.GET("/search", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -174,7 +174,7 @@ func TestLocaleFromPreference_Cookie(t *testing.T) {
 	mw := LocaleFromPreference(LocaleConfig{Bundle: bundle})
 
 	var capturedLocale string
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		capturedLocale = GetLocale(c)
 		return c.String(http.StatusOK, "ok")
 	})
@@ -195,7 +195,7 @@ func TestLocaleFromPreference_AcceptLanguage_Weighted(t *testing.T) {
 	mw := LocaleFromPreference(LocaleConfig{Bundle: bundle})
 
 	var capturedLocale string
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		capturedLocale = GetLocale(c)
 		return c.String(http.StatusOK, "ok")
 	})
@@ -217,7 +217,7 @@ func TestLocaleFromPreference_AcceptLanguage_RegionTag(t *testing.T) {
 	mw := LocaleFromPreference(LocaleConfig{Bundle: bundle})
 
 	var capturedLocale string
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		capturedLocale = GetLocale(c)
 		return c.String(http.StatusOK, "ok")
 	})
@@ -238,13 +238,13 @@ func TestLocaleFromPreference_UserFunc(t *testing.T) {
 	e := echo.New()
 	mw := LocaleFromPreference(LocaleConfig{
 		Bundle: bundle,
-		UserLocaleFunc: func(c echo.Context) string {
+		UserLocaleFunc: func(c *echo.Context) string {
 			return "fr"
 		},
 	})
 
 	var capturedLocale string
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		capturedLocale = GetLocale(c)
 		return c.String(http.StatusOK, "ok")
 	})
@@ -265,13 +265,13 @@ func TestLocaleFromPreference_UserFunc_RegionTag(t *testing.T) {
 	e := echo.New()
 	mw := LocaleFromPreference(LocaleConfig{
 		Bundle: bundle,
-		UserLocaleFunc: func(c echo.Context) string {
+		UserLocaleFunc: func(c *echo.Context) string {
 			return "fr-FR"
 		},
 	})
 
 	var capturedLocale string
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		capturedLocale = GetLocale(c)
 		return c.String(http.StatusOK, "ok")
 	})
@@ -291,7 +291,7 @@ func TestLocaleFromPreference_Cookie_RegionTag(t *testing.T) {
 	mw := LocaleFromPreference(LocaleConfig{Bundle: bundle})
 
 	var capturedLocale string
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		capturedLocale = GetLocale(c)
 		return c.String(http.StatusOK, "ok")
 	})
@@ -312,7 +312,7 @@ func TestLocaleFromPreference_Default(t *testing.T) {
 	mw := LocaleFromPreference(LocaleConfig{Bundle: bundle})
 
 	var capturedLocale string
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		capturedLocale = GetLocale(c)
 		return c.String(http.StatusOK, "ok")
 	})
@@ -341,7 +341,7 @@ func TestGetDirection(t *testing.T) {
 	mw := LocaleFromPreference(LocaleConfig{Bundle: b})
 
 	var direction string
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		direction = GetDirection(c)
 		return c.String(http.StatusOK, "ok")
 	})

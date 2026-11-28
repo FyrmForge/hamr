@@ -51,12 +51,12 @@ if !ok {
 }
 ```
 
-A nil `echo.Context` returns `(zero, false)` rather than panicking. Components
+A nil `*echo.Context` returns `(zero, false)` rather than panicking. Components
 render outside a request in normal use — `middleware.ErrorPages` builds its page
 from a `func(code int, message string)`, so the scaffold's error page calls
 `@Layout(nil, ...)` — and the accessors built on `Get` (`GetFlash`,
 `GetSubject`, `GetSubjectID`) have to survive that. `MustGet` still panics, with
-`ctx: nil echo.Context for key <name>`.
+`ctx: nil *echo.Context for key <name>`.
 
 For values that must be present (panics if missing):
 
@@ -82,9 +82,9 @@ The package ships with keys used by the middleware package:
 type Key[T any] struct{ ... }
 func NewKey[T any](name string) Key[T]
 func (k Key[T]) String() string
-func Set[T any](c echo.Context, key Key[T], value T)
-func Get[T any](c echo.Context, key Key[T]) (T, bool)
-func MustGet[T any](c echo.Context, key Key[T]) T
+func Set[T any](c *echo.Context, key Key[T], value T)
+func Get[T any](c *echo.Context, key Key[T]) (T, bool)
+func MustGet[T any](c *echo.Context, key Key[T]) T
 
 // Pre-defined keys
 var SubjectIDKey = NewKey[string]("subject_id")

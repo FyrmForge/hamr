@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/server"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -61,7 +61,7 @@ func TestWithPort_invalid(t *testing.T) {
 func TestWithDevMode_skipsSecure(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
-	srv.GET("/test", func(c echo.Context) error {
+	srv.GET("/test", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -76,7 +76,7 @@ func TestWithDevMode_skipsSecure(t *testing.T) {
 func TestWithDevMode_false_appliesSecure(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(false))
 	require.NoError(t, err)
-	srv.GET("/test", func(c echo.Context) error {
+	srv.GET("/test", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -90,7 +90,7 @@ func TestWithDevMode_false_appliesSecure(t *testing.T) {
 
 func TestWithMiddleware(t *testing.T) {
 	customMw := func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			c.Response().Header().Set("X-Custom", "applied")
 			return next(c)
 		}
@@ -98,7 +98,7 @@ func TestWithMiddleware(t *testing.T) {
 
 	srv, err := server.New(server.WithDevMode(true), server.WithMiddleware(customMw))
 	require.NoError(t, err)
-	srv.GET("/test", func(c echo.Context) error {
+	srv.GET("/test", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -111,7 +111,7 @@ func TestWithMiddleware(t *testing.T) {
 }
 
 func TestWithErrorHandler(t *testing.T) {
-	handler := func(err error, c echo.Context) {
+	handler := func(c *echo.Context, err error) {
 		_ = c.String(http.StatusTeapot, "custom error")
 	}
 
@@ -129,7 +129,7 @@ func TestWithErrorHandler(t *testing.T) {
 func TestWithMaxBodySize(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true), server.WithMaxBodySize("10B"))
 	require.NoError(t, err)
-	srv.POST("/test", func(c echo.Context) error {
+	srv.POST("/test", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -227,7 +227,7 @@ func TestWithStaticDir_setsImmutableCacheControlForImages(t *testing.T) {
 func TestNew_gzipCompression(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
-	srv.GET("/test", func(c echo.Context) error {
+	srv.GET("/test", func(c *echo.Context) error {
 		return c.String(http.StatusOK, strings.Repeat("gzip me ", 64))
 	})
 
@@ -253,7 +253,7 @@ func TestNew_gzipCompression(t *testing.T) {
 func TestWithGzipConfig_disabled_disablesCompression(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true), server.WithGzipConfig(server.GzipConfig{Enabled: false}))
 	require.NoError(t, err)
-	srv.GET("/test", func(c echo.Context) error {
+	srv.GET("/test", func(c *echo.Context) error {
 		return c.String(http.StatusOK, strings.Repeat("plain text ", 32))
 	})
 
@@ -270,13 +270,13 @@ func TestWithGzipConfig_disabled_disablesCompression(t *testing.T) {
 func TestWithGzipConfig_skipper_skipsCompression(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true), server.WithGzipConfig(server.GzipConfig{
 		Enabled: true,
-		Skipper: func(c echo.Context) bool {
+		Skipper: func(c *echo.Context) bool {
 			return c.Request().URL.Path == "/events"
 		},
 	}))
 	require.NoError(t, err)
 
-	srv.GET("/events", func(c echo.Context) error {
+	srv.GET("/events", func(c *echo.Context) error {
 		c.Response().Header().Set(echo.HeaderContentType, "text/event-stream")
 		return c.String(http.StatusOK, strings.Repeat("event: ping\n\n", 16))
 	})

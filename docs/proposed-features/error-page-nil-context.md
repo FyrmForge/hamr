@@ -12,7 +12,7 @@ unprompted).
 ## The contradiction
 
 Two templates that ship together disagree about whether `Layout`'s
-`echo.Context` may be nil.
+`*echo.Context` may be nil.
 
 `internal/cli/generator/templates/new/internal/web/components/error.templ.tmpl:16`
 (and `:23`) passes nil, correctly — `middleware.ErrorPages` renders from a
@@ -74,7 +74,7 @@ One line in `pkg/ctx/ctx.go`. `Get` already guards a nil *value*; it just
 doesn't guard a nil *context*:
 
 ```go
-func Get[T any](c echo.Context, key Key[T]) (T, bool) {
+func Get[T any](c *echo.Context, key Key[T]) (T, bool) {
 	if c == nil {
 		var zero T
 		return zero, false
@@ -108,7 +108,7 @@ would stop the next person from `Layout(c)`-ing it and wondering why.
 
 - [x] `ctx.Get` returns the zero value for a nil context (`GetAs` too — same
       dereference, same fix)
-- [x] `ctx.MustGet` / `MustGetAs` panic with `ctx: nil echo.Context for key <k>`
+- [x] `ctx.MustGet` / `MustGetAs` panic with `ctx: nil *echo.Context for key <k>`
 - [x] Test: `GetFlash`/`GetSubject`/`GetSubjectID` with a nil context
 - [x] Test: `ErrorPages` end to end — a page calling the accessors with a nil
       context returns 404, not a recovered panic and a 500. Verified by

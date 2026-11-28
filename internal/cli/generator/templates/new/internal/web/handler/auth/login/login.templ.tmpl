@@ -1,12 +1,12 @@
 package login
 
 import (
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"{{.Module}}/internal/web/components"
 	"{{.Module}}/internal/web/components/form"
 )
 
-templ loginPage(c echo.Context, f LoginForm, errors map[string]string) {
+templ loginPage(c *echo.Context, f LoginForm, errors map[string]string) {
 	@components.Layout(c, "Log In") {
 {{- if eq .CSS "tailwind"}}
 		<div class="max-w-md mx-auto mt-16 bg-slate-800 border border-slate-700 rounded-lg p-8">
@@ -24,7 +24,7 @@ templ loginPage(c echo.Context, f LoginForm, errors map[string]string) {
 	}
 }
 
-templ loginForm(c echo.Context, f LoginForm, errors map[string]string) {
+templ loginForm(c *echo.Context, f LoginForm, errors map[string]string) {
 	<form
 		id="login-form"
 		hx-post="/login"

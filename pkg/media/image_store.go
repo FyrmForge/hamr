@@ -12,7 +12,7 @@ import (
 
 	"github.com/FyrmForge/hamr/pkg/storage"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // ImageStore handles image upload, processing, serving, and deletion.

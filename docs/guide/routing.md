@@ -165,9 +165,9 @@ type handler struct {
 }
 
 func NewHandler(...) *handler { ... }
-func (h *handler) Page(c echo.Context) error    { ... }  // GET /login
-func (h *handler) Submit(c echo.Context) error  { ... }  // POST /login
-func (h *handler) Logout(c echo.Context) error  { ... }  // POST /logout
+func (h *handler) Page(c *echo.Context) error    { ... }  // GET /login
+func (h *handler) Submit(c *echo.Context) error  { ... }  // POST /login
+func (h *handler) Logout(c *echo.Context) error  { ... }  // POST /logout
 ```
 
 ### Wiring
@@ -222,7 +222,7 @@ Render a templ component from the same package:
 
 ```go
 // GET /
-func (h *handler) Index(c echo.Context) error {
+func (h *handler) Index(c *echo.Context) error {
     return respond.HTML(c, http.StatusOK, homePage(c))
 }
 ```
@@ -241,7 +241,7 @@ JSON endpoints belong on the `/api` group. Repositories return `nil, nil` when a
 
 ```go
 // GET /api/users/:id
-func (h *handler) Get(c echo.Context) error {
+func (h *handler) Get(c *echo.Context) error {
     user, err := h.users.Get(c.Request().Context(), c.Param("id"))
     if err != nil {
         return err // 500
@@ -295,7 +295,7 @@ The scaffold wraps the subject lookup as `components.GetUser(c)` (`internal/web/
 ## Pagination
 
 ```go
-func (h *handler) List(c echo.Context) error {
+func (h *handler) List(c *echo.Context) error {
     page, size := respond.ParsePagination(c, 20)
 
     users, total, err := h.users.List(c.Request().Context(), page, size)

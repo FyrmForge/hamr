@@ -169,7 +169,7 @@ the implementation.
 
 ```go
 site.Use(auth.Load())
-site.Use(client.Middleware(func(c echo.Context) hflags.Who {
+site.Use(client.Middleware(func(c *echo.Context) hflags.Who {
     who := hflags.Who{SubjectID: hamrmw.GetSubjectID(c)}
     if u, ok := hamrmw.GetSubject(c).(*repo.User); ok && u != nil {
         who.Roles = []string{u.Role}

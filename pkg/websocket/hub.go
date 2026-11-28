@@ -8,7 +8,7 @@ import (
 
 	ws "github.com/coder/websocket"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // HubOption configures a Hub.
@@ -97,7 +97,7 @@ func NewHub(opts ...HubOption) *Hub {
 
 // Handler returns an Echo handler that upgrades HTTP connections to WebSocket.
 func (h *Hub) Handler() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		conn, err := ws.Accept(c.Response(), c.Request(), h.acceptOpts)
 		if err != nil {
 			return err

@@ -4,7 +4,7 @@
 // boilerplate and provides pre-defined keys used across the framework.
 package ctx
 
-import "github.com/labstack/echo/v4"
+import "github.com/labstack/echo/v5"
 
 // Key is a type-safe context key for use with Echo's context.
 type Key[T any] struct {
@@ -22,7 +22,7 @@ func (k Key[T]) String() string {
 }
 
 // Set stores a typed value in the Echo context.
-func Set[T any](c echo.Context, key Key[T], value T) {
+func Set[T any](c *echo.Context, key Key[T], value T) {
 	c.Set(key.name, value)
 }
 
@@ -30,11 +30,11 @@ func Set[T any](c echo.Context, key Key[T], value T) {
 //
 // A nil context returns (zero, false) rather than panicking. Components render
 // outside a request in normal use — middleware.ErrorPages builds its page from
-// a func(code int, message string) with no echo.Context to pass down, so the
+// a func(code int, message string) with no *echo.Context to pass down, so the
 // scaffold's error page calls @Layout(nil, ...) — and every accessor built on
 // Get (GetFlash, GetSubject, GetSubjectID) would otherwise nil-dereference
 // there, turning a styled 404 into a recovered panic and a 500.
-func Get[T any](c echo.Context, key Key[T]) (T, bool) {
+func Get[T any](c *echo.Context, key Key[T]) (T, bool) {
 	if c == nil {
 		var zero T
 		return zero, false
@@ -51,9 +51,9 @@ func Get[T any](c echo.Context, key Key[T]) (T, bool) {
 // MustGet retrieves a typed value from the Echo context or panics. Panicking is
 // the contract; a nil context says so explicitly rather than surfacing as a bare
 // nil dereference from inside Echo.
-func MustGet[T any](c echo.Context, key Key[T]) T {
+func MustGet[T any](c *echo.Context, key Key[T]) T {
 	if c == nil {
-		panic("ctx: nil echo.Context for key " + key.name)
+		panic("ctx: nil *echo.Context for key " + key.name)
 	}
 	val, ok := Get(c, key)
 	if !ok {
@@ -65,7 +65,7 @@ func MustGet[T any](c echo.Context, key Key[T]) T {
 // GetAs retrieves a value from the Echo context using an untyped key and
 // asserts it to type T. It returns (zero, false) on missing or mismatched type,
 // and on a nil context (see Get).
-func GetAs[T any](c echo.Context, key Key[any]) (T, bool) {
+func GetAs[T any](c *echo.Context, key Key[any]) (T, bool) {
 	if c == nil {
 		var zero T
 		return zero, false
@@ -85,9 +85,9 @@ func GetAs[T any](c echo.Context, key Key[any]) (T, bool) {
 
 // MustGetAs retrieves a value from the Echo context using an untyped key and
 // asserts it to type T. It panics with a clear message on missing or mismatched type.
-func MustGetAs[T any](c echo.Context, key Key[any]) T {
+func MustGetAs[T any](c *echo.Context, key Key[any]) T {
 	if c == nil {
-		panic("ctx: nil echo.Context for key " + key.name)
+		panic("ctx: nil *echo.Context for key " + key.name)
 	}
 	val, ok := GetAs[T](c, key)
 	if !ok {

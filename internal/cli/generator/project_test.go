@@ -339,7 +339,7 @@ func TestGenerateProject_createsFiles(t *testing.T) {
 	// Logging middleware contains expected function.
 	loggingGo := readFile(t, dir, "internal/middleware/logging.go")
 	assert.Contains(t, loggingGo, "func Logging()")
-	assert.Contains(t, loggingGo, "he.Internal.(*echo.HTTPError)")
+	assert.Contains(t, loggingGo, "echo.ResolveResponseStatus(c.Response(), err)")
 
 	// Framework reference docs (raw-copied, not templated).
 	assertFileExists(t, dir, "docs/llms.txt")

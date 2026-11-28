@@ -2,7 +2,10 @@ package server_test
 
 import (
 	"context"
+	"bytes"
 	"io"
+	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,7 +17,7 @@ import (
 
 	"github.com/FyrmForge/hamr/pkg/server"
 	"github.com/coder/websocket"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -22,7 +25,7 @@ import (
 func TestNew_productionDefaults(t *testing.T) {
 	srv, err := server.New()
 	require.NoError(t, err)
-	srv.GET("/test", func(c echo.Context) error {
+	srv.GET("/test", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -37,7 +40,7 @@ func TestNew_productionDefaults(t *testing.T) {
 func TestNew_recoverMiddleware(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
-	srv.GET("/panic", func(c echo.Context) error {
+	srv.GET("/panic", func(c *echo.Context) error {
 		panic("test panic")
 	})
 
@@ -48,10 +51,76 @@ func TestNew_recoverMiddleware(t *testing.T) {
 	assert.Equal(t, http.StatusInternalServerError, rec.Code)
 }
 
+// echo v5's Recover returns the panic as an error carrying the stack; the
+// server must log the stack and keep it out of the error the client-facing
+// handlers see.
+func TestNew_recoverLogsStackAndHidesIt(t *testing.T) {
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	var got error
+	srv, err := server.New(server.WithDevMode(true), server.WithErrorHandler(func(c *echo.Context, err error) {
+		got = err
+		_ = c.NoContent(http.StatusInternalServerError)
+	}))
+	require.NoError(t, err)
+	srv.GET("/panic", func(c *echo.Context) error { panic("kaboom") })
+
+	rec := httptest.NewRecorder()
+	srv.Echo().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/panic", nil))
+
+	assert.Equal(t, http.StatusInternalServerError, rec.Code)
+	require.Error(t, got)
+	assert.Equal(t, "kaboom", got.Error(), "error handler gets the plain panic error, not the stack")
+	assert.Contains(t, buf.String(), "panic recovered")
+	assert.Contains(t, buf.String(), "kaboom")
+	assert.Contains(t, buf.String(), "goroutine")
+}
+
+func TestStart_servesUntilShutdown(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	port := ln.Addr().(*net.TCPAddr).Port
+	require.NoError(t, ln.Close())
+
+	srv, err := server.New(server.WithDevMode(true), server.WithHost("127.0.0.1"), server.WithPort(port))
+	require.NoError(t, err)
+	srv.GET("/ping", func(c *echo.Context) error { return c.String(http.StatusOK, "pong") })
+
+	done := make(chan error, 1)
+	go func() { done <- srv.Start() }()
+
+	url := "http://" + srv.Addr() + "/ping"
+	require.Eventually(t, func() bool {
+		resp, err := http.Get(url)
+		if err != nil {
+			return false
+		}
+		defer func() { _ = resp.Body.Close() }()
+		b, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode == http.StatusOK && string(b) == "pong"
+	}, 3*time.Second, 20*time.Millisecond)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	require.NoError(t, srv.Shutdown(ctx))
+
+	select {
+	case err := <-done:
+		assert.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("Start did not return after Shutdown")
+	}
+	_, err = http.Get(url)
+	assert.Error(t, err, "listener closed after shutdown")
+}
+
 func TestRouteGET(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
-	srv.GET("/hello", func(c echo.Context) error {
+	srv.GET("/hello", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "get")
 	})
 
@@ -66,7 +135,7 @@ func TestRouteGET(t *testing.T) {
 func TestRoutePOST(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
-	srv.POST("/hello", func(c echo.Context) error {
+	srv.POST("/hello", func(c *echo.Context) error {
 		return c.String(http.StatusCreated, "post")
 	})
 
@@ -81,7 +150,7 @@ func TestRoutePOST(t *testing.T) {
 func TestRoutePUT(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
-	srv.PUT("/hello", func(c echo.Context) error {
+	srv.PUT("/hello", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "put")
 	})
 
@@ -96,7 +165,7 @@ func TestRoutePUT(t *testing.T) {
 func TestRouteDELETE(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
-	srv.DELETE("/hello", func(c echo.Context) error {
+	srv.DELETE("/hello", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "delete")
 	})
 
@@ -111,7 +180,7 @@ func TestRouteDELETE(t *testing.T) {
 func TestRoutePATCH(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
-	srv.PATCH("/hello", func(c echo.Context) error {
+	srv.PATCH("/hello", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "patch")
 	})
 
@@ -127,7 +196,7 @@ func TestGroup(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
 	g := srv.Group("/api")
-	g.GET("/items", func(c echo.Context) error {
+	g.GET("/items", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "items")
 	})
 
@@ -143,14 +212,14 @@ func TestGroup_withMiddleware(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
 	groupMw := func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			c.Response().Header().Set("X-Group", "yes")
 			return next(c)
 		}
 	}
 
 	g := srv.Group("/api", groupMw)
-	g.GET("/items", func(c echo.Context) error {
+	g.GET("/items", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "items")
 	})
 
@@ -167,7 +236,7 @@ func TestEcho_escapeHatch(t *testing.T) {
 	require.NoError(t, err)
 
 	// Register route directly on the Echo instance.
-	srv.Echo().GET("/direct", func(c echo.Context) error {
+	srv.Echo().GET("/direct", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "direct")
 	})
 
@@ -254,14 +323,14 @@ func TestServer_BlankTrustedProxiesIgnored(t *testing.T) {
 func TestGzip_websocketUpgradeNotBlocked(t *testing.T) {
 	srv, err := server.New(server.WithDevMode(true))
 	require.NoError(t, err)
-	srv.GET("/ws", func(c echo.Context) error {
+	srv.GET("/ws", func(c *echo.Context) error {
 		conn, err := websocket.Accept(c.Response(), c.Request(), nil)
 		if err != nil {
 			return err
 		}
 		return conn.Close(websocket.StatusNormalClosure, "")
 	})
-	srv.GET("/big", func(c echo.Context) error {
+	srv.GET("/big", func(c *echo.Context) error {
 		return c.String(http.StatusOK, strings.Repeat("hello ", 500))
 	})
 	ts := httptest.NewServer(srv.Echo())
@@ -311,32 +380,32 @@ func TestHEAD_answersLikeGET(t *testing.T) {
 
 	srv, err := server.New(server.WithStaticDir(dir))
 	require.NoError(t, err)
-	srv.GET("/plain", func(c echo.Context) error { return c.String(http.StatusOK, "plain body") })
-	srv.POST("/post-only", func(c echo.Context) error { return c.String(http.StatusOK, "x") })
+	srv.GET("/plain", func(c *echo.Context) error { return c.String(http.StatusOK, "plain body") })
+	srv.POST("/post-only", func(c *echo.Context) error { return c.String(http.StatusOK, "x") })
 	grp := srv.Group("/x", func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			c.Response().Header().Set("X-Group", "1")
 			return next(c)
 		}
 	})
-	grp.GET("/page", func(c echo.Context) error { return c.HTML(http.StatusOK, "<p>grouped</p>") })
+	grp.GET("/page", func(c *echo.Context) error { return c.HTML(http.StatusOK, "<p>grouped</p>") })
 
 	var mu sync.Mutex
 	var seen string
-	srv.GET("/method", func(c echo.Context) error {
+	srv.GET("/method", func(c *echo.Context) error {
 		mu.Lock()
 		seen = c.Request().Method
 		mu.Unlock()
 		return c.String(http.StatusOK, "m")
 	})
 	// Explicit HEAD routes win over the GET handler, also inside a group.
-	srv.GET("/explicit", func(c echo.Context) error { return c.String(http.StatusOK, "get") })
-	srv.Echo().HEAD("/explicit", func(c echo.Context) error {
+	srv.GET("/explicit", func(c *echo.Context) error { return c.String(http.StatusOK, "get") })
+	srv.Echo().HEAD("/explicit", func(c *echo.Context) error {
 		c.Response().Header().Set("X-Handler", "head")
 		return c.NoContent(http.StatusAccepted)
 	})
-	grp.GET("/explicit", func(c echo.Context) error { return c.String(http.StatusOK, "get") })
-	grp.HEAD("/explicit", func(c echo.Context) error {
+	grp.GET("/explicit", func(c *echo.Context) error { return c.String(http.StatusOK, "get") })
+	grp.HEAD("/explicit", func(c *echo.Context) error {
 		c.Response().Header().Set("X-Handler", "head")
 		return c.NoContent(http.StatusAccepted)
 	})
@@ -405,7 +474,7 @@ func TestWithNoIndex(t *testing.T) {
 	for _, on := range []bool{true, false} {
 		srv, err := server.New(server.WithStaticDir(dir), server.WithNoIndex(on))
 		require.NoError(t, err)
-		srv.GET("/plain", func(c echo.Context) error { return c.String(http.StatusOK, "x") })
+		srv.GET("/plain", func(c *echo.Context) error { return c.String(http.StatusOK, "x") })
 		ts := httptest.NewServer(srv.Echo())
 		defer ts.Close()
 
@@ -438,7 +507,7 @@ func TestWithNoIndex(t *testing.T) {
 
 		// Responses written by an app Pre middleware carry it too.
 		srv.Echo().Pre(func(next echo.HandlerFunc) echo.HandlerFunc {
-			return func(c echo.Context) error {
+			return func(c *echo.Context) error {
 				if c.Request().URL.Path == "/pre-redirect" {
 					return c.Redirect(http.StatusFound, "/plain")
 				}

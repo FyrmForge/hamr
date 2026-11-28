@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/middleware"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +17,7 @@ func TestCSRF_defaultConfig(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.CSRF()(func(c echo.Context) error {
+	handler := middleware.CSRF()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -49,7 +49,7 @@ func TestCSRF_explicitSameSite(t *testing.T) {
 	handler := middleware.CSRFWithConfig(middleware.CSRFConfig{
 		Secure:   true,
 		SameSite: http.SameSiteStrictMode,
-	})(func(c echo.Context) error {
+	})(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 	require.NoError(t, handler(c))
@@ -72,7 +72,7 @@ func TestCSRF_cookiePathRoot(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.CSRF()(func(c echo.Context) error {
+	handler := middleware.CSRF()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 	require.NoError(t, handler(c))

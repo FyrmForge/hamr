@@ -1,6 +1,6 @@
 # HAMR Framework
 
-> HAMR is a Go web framework built on Echo v4 for server-rendered HTML
+> HAMR is a Go web framework built on Echo v5 for server-rendered HTML
 > applications using templ + HTMX, backed by
 > PostgreSQL or SQLite.
 > Import path: github.com/FyrmForge/hamr
@@ -21,7 +21,7 @@
 - **PRG pattern**: Post-Redirect-Get. POST handlers redirect with 303 to prevent
   form resubmission.
 - **PHC format**: Password Hash Competition format string for Argon2id hashes.
-- **Echo context (echo.Context)**: The request/response wrapper in Echo v4.
+- **Echo context (*echo.Context)**: The request/response wrapper in Echo v5.
   NOT Go's context.Context. Use c.Request().Context() for the stdlib context.
 - **functional options**: Constructor pattern using variadic Option functions
   (e.g., server.New(server.WithPort(8080))).
@@ -299,10 +299,10 @@ Context-aware structured logging wrapping log/slog.
 Type-safe Echo context key helpers using generics.
 - `NewKey[T](name) Key[T]`
 - `Set[T](c, key, value)`, `Get[T](c, key) (T, bool)`, `MustGet[T](c, key) T`
-- `Get`/`GetAs` return `(zero, false)` on a nil `echo.Context` — components
+- `Get`/`GetAs` return `(zero, false)` on a nil `*echo.Context` — components
   render outside a request (the scaffold's error page calls `@Layout(nil, ...)`
   because `middleware.ErrorPages` has no context to pass down). `MustGet`
-  panics with `ctx: nil echo.Context for key <name>`.
+  panics with `ctx: nil *echo.Context for key <name>`.
 - Pre-defined keys: `SubjectIDKey`, `SubjectKey`, `SessionKey`, `RequestIDKey`,
   `FlashKey`, `TranslatorKey`, `LocaleKey`
 
@@ -326,7 +326,7 @@ Pure-function validators returning "" on success or error message string.
 - `Register(name, fn)`, `Run(name, value)` — custom validator registry
 - Character-class: `HasUpper`, `HasLower`, `HasDigit`, `HasSpecial` (composable password rules)
 - Curried constructors (return `Rule`): `MinLen(n)`, `MaxLen(n)`, `In(vals...)`, `AgeMin(n)`, `AgeMax(n)`
-- `type Rule = func(string) string`, `type CtxRule = func(echo.Context, string) string`
+- `type Rule = func(string) string`, `type CtxRule = func(*echo.Context, string) string`
 - `WithMsg(rule, msg)` — wraps rule with custom message
 - `RunRules(value, rules...)` — runs rules in order, returns first error
 - Form API: `NewForm(opts...) Form`, `Form.Validate(c) map[string]string`, `Form.ValidationHandler(paramName) echo.HandlerFunc`
@@ -575,7 +575,7 @@ Feature flags for safe rollout (`hamr/pkg/flags`, guide `flags.md`). Typed flags
 - `Store{ List(ctx) ([]Rule, error); Save(ctx, Rule) error }` (app implements; scaffold has sqlx + gorm × pg/sqlite). `NewMemStore(rules...)` for tests
 - `New(store, opts...) *Client`; `Start(ctx) error` (load + watcher + 5-min safety poll; load error leaves client serving defaults); `Set(ctx, Rule) error` (validates key/percent/value, saves, updates local cache; validation errors wrap exported `ErrInvalid`, store errors do not); `Rules()`; `For(ctx, Who) ctx` for jobs; `Override(ctx, flag, v) ctx` for tests
 - Options: `WithLogger`, `WithPollInterval` (default 5m), `WithPostgres(*sql.DB)` (LISTEN on channel `hamr_feature_flags`, reload on notify and on reconnect; pins one pooled conn, so pool needs ≥2; on a 1-conn pool without `WithDirectURL` it logs an error and stays poll-only), `WithDirectURL(url)` (own pgx conn; needed behind PgBouncer transaction mode; scaffold env `FLAGS_DIRECT_DATABASE_URL`), `WithSQLite(*sql.DB)` (polls `PRAGMA data_version` ~1s; borrows the conn per tick on a single-conn pool), `WithAnonymousCookie(name)` (random first-party ID cookie for logged-out % rollout; likely not "strictly necessary" under ePrivacy → may need consent/cookie banner)
-- `Middleware(WhoFunc) echo.MiddlewareFunc`; `WhoFunc func(echo.Context) Who{SubjectID string; Roles []string}`. Run after auth. Puts client + Who on the request ctx and a `flags` slog group (every flag's value) on the context logger. Logged-out without cookie: only ID-free rules apply (100% or off). Scaffold mounts it on site routes only; `/api` and services get code defaults unless they use `client.For`
+- `Middleware(WhoFunc) echo.MiddlewareFunc`; `WhoFunc func(*echo.Context) Who{SubjectID string; Roles []string}`. Run after auth. Puts client + Who on the request ctx and a `flags` slog group (every flag's value) on the context logger. Logged-out without cookie: only ID-free rules apply (100% or off). Scaffold mounts it on site routes only; `/api` and services get code defaults unless they use `client.For`
 - Postgres trigger: const `PostgresTriggerSQL` (idempotent, multi-statement) NOTIFYs `Channel` on insert/update/delete/truncate of `Table` (`feature_flags`). Existing projects add table + trigger by hand (see guide)
 - `DevAction(client) devactions.Action` — `set-flag` for the hamr dev widget (key, enabled, value JSON, percent [empty = 0 if subjects/roles given, else 100], subjects, roles; reply names the value when set, e.g. "max_uploads: 10 for 25%"). Scaffold registers it; with auth + user tables also `/admin/flags` list + `/admin/flags/:key` edit + `POST /admin/flags/:key/toggle` (admin role, saves via `Set`; value input follows flag type, bool is an On/Off select; audience radio everyone / listed only / percent plus listed; a flag with no rule opens with Enabled pre-ticked)
 

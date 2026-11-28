@@ -6,12 +6,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func paginationContext(query string) echo.Context {
+func paginationContext(query string) *echo.Context {
 	e := echo.New()
 	r := httptest.NewRequest(http.MethodGet, "/?"+query, nil)
 	w := httptest.NewRecorder()

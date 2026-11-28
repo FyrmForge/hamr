@@ -1,11 +1,11 @@
 package about
 
 import (
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"{{.Module}}/internal/web/components"
 )
 
-templ aboutPage(c echo.Context) {
+templ aboutPage(c *echo.Context) {
 	@components.Layout(c, "About") {
 {{- if eq .CSS "tailwind"}}
 		<main class="max-w-4xl mx-auto px-6 py-16">

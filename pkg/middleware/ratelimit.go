@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/FyrmForge/hamr/pkg/logging"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // DB is the minimal database interface satisfied by *sql.DB and *sqlx.DB.
@@ -32,7 +32,7 @@ type RateLimitConfig struct {
 	Rate       int                                  // max requests per window (default: 60)
 	Burst      int                                  // additional burst allowance over Rate (default: 10)
 	Window     time.Duration                        // sliding window duration (default: 1 minute)
-	KeyFunc    func(c echo.Context) (string, error) // default: c.RealIP()
+	KeyFunc    func(c *echo.Context) (string, error) // default: c.RealIP()
 	FailClosed bool                                 // deny requests when store errors (default: false)
 }
 
@@ -55,7 +55,7 @@ func RateLimitWithConfig(cfg RateLimitConfig) echo.MiddlewareFunc {
 		cfg.Window = time.Minute
 	}
 	if cfg.KeyFunc == nil {
-		cfg.KeyFunc = func(c echo.Context) (string, error) {
+		cfg.KeyFunc = func(c *echo.Context) (string, error) {
 			return c.RealIP(), nil
 		}
 	}
@@ -64,7 +64,7 @@ func RateLimitWithConfig(cfg RateLimitConfig) echo.MiddlewareFunc {
 	window := cfg.Window
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			key, err := cfg.KeyFunc(c)
 			if err != nil {
 				return echo.NewHTTPError(http.StatusInternalServerError, "rate limit key error")

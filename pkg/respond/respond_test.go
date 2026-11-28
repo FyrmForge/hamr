@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -34,7 +34,7 @@ func (m *mockComponent) Render(_ context.Context, w io.Writer) error {
 // Helper
 // ---------------------------------------------------------------------------
 
-func newTestContext(method, path string, headers map[string]string) (echo.Context, *httptest.ResponseRecorder) {
+func newTestContext(method, path string, headers map[string]string) (*echo.Context, *httptest.ResponseRecorder) {
 	e := echo.New()
 	r := httptest.NewRequest(method, path, nil)
 	for k, v := range headers {

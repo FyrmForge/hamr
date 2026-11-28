@@ -3,8 +3,8 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v4"
-	echoMw "github.com/labstack/echo/v4/middleware"
+	"github.com/labstack/echo/v5"
+	echoMw "github.com/labstack/echo/v5/middleware"
 )
 
 // CSRFConfig allows overriding CSRF defaults.

@@ -11,8 +11,8 @@ import (
 	"fmt"
 
 	"github.com/a-h/templ"
-	"github.com/labstack/echo/v4"
-	echomw "github.com/labstack/echo/v4/middleware"
+	"github.com/labstack/echo/v5"
+	echomw "github.com/labstack/echo/v5/middleware"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -41,7 +41,7 @@ func TestErrorPages_handlerError(t *testing.T) {
 	c := e.NewContext(req, rec)
 
 	mw := middleware.ErrorPages(stubPage)
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusNotFound, "page not found")
 	})
 
@@ -58,7 +58,7 @@ func TestErrorPages_defaultsTo500(t *testing.T) {
 	c := e.NewContext(req, rec)
 
 	mw := middleware.ErrorPages(stubPage)
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		return errors.New("unexpected")
 	})
 
@@ -77,7 +77,7 @@ func TestErrorPages_override(t *testing.T) {
 	mw := middleware.ErrorPages(stubPage,
 		middleware.Page(http.StatusNotFound, stubAltPage),
 	)
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusNotFound, "gone")
 	})
 
@@ -85,6 +85,28 @@ func TestErrorPages_override(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusNotFound, rec.Code)
 	assert.Contains(t, rec.Body.String(), "<custom Not Found: gone>")
+}
+
+// echo v5 router 404/405 and echo.ErrNotFound are not *echo.HTTPError; they
+// must still render their own status, not fall through to 500.
+func TestErrorPages_sentinelErrorsKeepStatus(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		code int
+	}{
+		{echo.ErrNotFound, http.StatusNotFound},
+		{echo.ErrMethodNotAllowed, http.StatusMethodNotAllowed},
+		{fmt.Errorf("wrapped: %w", error(echo.ErrForbidden)), http.StatusForbidden},
+	} {
+		e := echo.New()
+		rec := httptest.NewRecorder()
+		c := e.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), rec)
+
+		handler := middleware.ErrorPages(stubPage)(func(*echo.Context) error { return tc.err })
+		require.NoError(t, handler(c))
+		assert.Equal(t, tc.code, rec.Code)
+		assert.Contains(t, rec.Body.String(), "<error "+http.StatusText(tc.code)+": "+http.StatusText(tc.code)+">")
+	}
 }
 
 func TestErrorPages_wrappedHTTPError(t *testing.T) {
@@ -96,8 +118,8 @@ func TestErrorPages_wrappedHTTPError(t *testing.T) {
 	mw := middleware.ErrorPages(stubPage,
 		middleware.Page(http.StatusNotFound, stubAltPage),
 	)
-	handler := mw(func(c echo.Context) error {
-		return fmt.Errorf("load product: %w", echo.NewHTTPError(http.StatusNotFound))
+	handler := mw(func(c *echo.Context) error {
+		return fmt.Errorf("load product: %w", echo.NewHTTPError(http.StatusNotFound, ""))
 	})
 
 	err := handler(c)
@@ -113,7 +135,7 @@ func TestErrorPages_wrappedHTTPErrorKeepsMessage(t *testing.T) {
 	c := e.NewContext(req, rec)
 
 	mw := middleware.ErrorPages(stubPage)
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		return fmt.Errorf("load: %w", echo.NewHTTPError(http.StatusForbidden, "denied"))
 	})
 
@@ -132,7 +154,7 @@ func TestErrorPages_noOverrideFallsToDefault(t *testing.T) {
 	mw := middleware.ErrorPages(stubPage,
 		middleware.Page(http.StatusNotFound, stubAltPage),
 	)
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusForbidden, "denied")
 	})
 
@@ -149,7 +171,7 @@ func TestErrorPages_noErrorPassesThrough(t *testing.T) {
 	c := e.NewContext(req, rec)
 
 	mw := middleware.ErrorPages(stubPage)
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -166,7 +188,7 @@ func TestErrorPages_committedResponseSkipped(t *testing.T) {
 	c := e.NewContext(req, rec)
 
 	mw := middleware.ErrorPages(stubPage)
-	handler := mw(func(c echo.Context) error {
+	handler := mw(func(c *echo.Context) error {
 		_ = c.String(http.StatusOK, "already sent")
 		return echo.NewHTTPError(http.StatusNotFound, "too late")
 	})

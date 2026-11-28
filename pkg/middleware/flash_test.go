@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/middleware"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -32,7 +32,7 @@ func TestFlash_readsCookie(t *testing.T) {
 	c := e.NewContext(req, rec)
 
 	var flash *middleware.FlashMessage
-	handler := middleware.Flash()(func(c echo.Context) error {
+	handler := middleware.Flash()(func(c *echo.Context) error {
 		flash = middleware.GetFlash(c)
 		return c.String(http.StatusOK, "ok")
 	})
@@ -54,7 +54,7 @@ func TestFlash_clearsCookie(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.Flash()(func(c echo.Context) error {
+	handler := middleware.Flash()(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -79,7 +79,7 @@ func TestFlash_noCookie(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.Flash()(func(c echo.Context) error {
+	handler := middleware.Flash()(func(c *echo.Context) error {
 		flash := middleware.GetFlash(c)
 		assert.Nil(t, flash)
 		return c.String(http.StatusOK, "ok")
@@ -99,7 +99,7 @@ func TestFlash_invalidBase64(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.Flash()(func(c echo.Context) error {
+	handler := middleware.Flash()(func(c *echo.Context) error {
 		flash := middleware.GetFlash(c)
 		assert.Nil(t, flash)
 		return c.String(http.StatusOK, "ok")
@@ -119,7 +119,7 @@ func TestFlash_invalidJSON(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.Flash()(func(c echo.Context) error {
+	handler := middleware.Flash()(func(c *echo.Context) error {
 		flash := middleware.GetFlash(c)
 		assert.Nil(t, flash)
 		return c.String(http.StatusOK, "ok")

@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/logging"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -307,7 +307,7 @@ func serve(c *Client, who Who, req *http.Request, h echo.HandlerFunc) *httptest.
 	e := echo.New()
 	rec := httptest.NewRecorder()
 	ec := e.NewContext(req, rec)
-	_ = c.Middleware(func(echo.Context) Who { return who })(h)(ec)
+	_ = c.Middleware(func(*echo.Context) Who { return who })(h)(ec)
 	return rec
 }
 
@@ -323,7 +323,7 @@ func TestMiddlewareWhoLogAndCookie(t *testing.T) {
 	req = req.WithContext(logging.WithLogger(req.Context(), log))
 
 	var got bool
-	rec := serve(c, Who{}, req, func(ec echo.Context) error {
+	rec := serve(c, Who{}, req, func(ec *echo.Context) error {
 		ctx := ec.Request().Context()
 		got = f.Get(ctx)
 		logging.FromContext(ctx).Info("hello")
@@ -350,7 +350,7 @@ func TestMiddlewareWhoLogAndCookie(t *testing.T) {
 	// cookie reused: no new Set-Cookie
 	req2 := httptest.NewRequest(http.MethodGet, "/", nil)
 	req2.AddCookie(ck)
-	rec2 := serve(c, Who{}, req2, func(echo.Context) error { return nil })
+	rec2 := serve(c, Who{}, req2, func(*echo.Context) error { return nil })
 	assert.Empty(t, rec2.Result().Cookies())
 }
 
@@ -358,7 +358,7 @@ func TestMiddlewareNoCookieWhenLoggedInOrNotConfigured(t *testing.T) {
 	isolate(t)
 	c := started(t, []Option{WithAnonymousCookie("anon")})
 	rec := serve(c, Who{SubjectID: "u1", Roles: []string{"admin"}},
-		httptest.NewRequest(http.MethodGet, "/", nil), func(ec echo.Context) error {
+		httptest.NewRequest(http.MethodGet, "/", nil), func(ec *echo.Context) error {
 			sc := ec.Request().Context().Value(scopeKey{}).(scope)
 			assert.Equal(t, Who{SubjectID: "u1", Roles: []string{"admin"}}, sc.who)
 			return nil
@@ -366,7 +366,7 @@ func TestMiddlewareNoCookieWhenLoggedInOrNotConfigured(t *testing.T) {
 	assert.Empty(t, rec.Result().Cookies())
 
 	c2 := started(t, nil)
-	rec = serve(c2, Who{}, httptest.NewRequest(http.MethodGet, "/", nil), func(echo.Context) error { return nil })
+	rec = serve(c2, Who{}, httptest.NewRequest(http.MethodGet, "/", nil), func(*echo.Context) error { return nil })
 	assert.Empty(t, rec.Result().Cookies())
 }
 

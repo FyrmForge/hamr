@@ -4,8 +4,8 @@ import (
 	"io/fs"
 	"time"
 
-	"github.com/labstack/echo/v4"
-	echoMw "github.com/labstack/echo/v4/middleware"
+	"github.com/labstack/echo/v5"
+	echoMw "github.com/labstack/echo/v5/middleware"
 )
 
 // Option configures a Server.

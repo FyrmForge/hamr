@@ -8,13 +8,13 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/server"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func staticHandler(body string) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		return c.HTML(http.StatusOK, body)
 	}
 }
@@ -132,7 +132,7 @@ func TestStaticPage_servesGeneratedFile(t *testing.T) {
 	require.NoError(t, err)
 
 	// Handler should NOT be called — generated file takes priority.
-	srv.StaticPage("/about", func(c echo.Context) error {
+	srv.StaticPage("/about", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "dynamic fallback")
 	})
 

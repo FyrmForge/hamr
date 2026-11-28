@@ -28,7 +28,7 @@ import (
 {{- if .IncludeWS}}
 	"github.com/FyrmForge/hamr/pkg/websocket"
 {{- end}}
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"{{.Module}}/internal/middleware"
 	"{{.Module}}/internal/repo"
@@ -153,7 +153,7 @@ func RegisterRoutes(srv *server.Server, deps *Deps) {
 
 	// Feature flags: after auth.Load() so the subject is known. Logged-out
 	// requests (empty Who) only match rules that need no identity.
-	site.Use(deps.Flags.Middleware(func(c echo.Context) hflags.Who {
+	site.Use(deps.Flags.Middleware(func(c *echo.Context) hflags.Who {
 		who := hflags.Who{SubjectID: hamrmw.GetSubjectID(c)}
 		if u, ok := hamrmw.GetSubject(c).(*repo.User); ok && u != nil {
 			who.Roles = []string{u.Role}
@@ -164,7 +164,7 @@ func RegisterRoutes(srv *server.Server, deps *Deps) {
 
 	// Feature flags: without auth there is no subject, so only rules that
 	// need no identity (everyone, percent) can match.
-	site.Use(deps.Flags.Middleware(func(c echo.Context) hflags.Who {
+	site.Use(deps.Flags.Middleware(func(c *echo.Context) hflags.Who {
 		return hflags.Who{SubjectID: hamrmw.GetSubjectID(c)}
 	}))
 {{- end}}

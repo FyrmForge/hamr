@@ -3,7 +3,7 @@ package components
 import (
 	"github.com/FyrmForge/hamr/pkg/middleware"
 {{- if .IncludeAuth}}
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"{{.Module}}/internal/repo"
 {{- end}}
@@ -68,7 +68,7 @@ func AbsoluteURL(path string) string {
 
 // GetUser returns the authenticated user from the Echo context, or nil
 // if no user is loaded (e.g. guest pages).
-func GetUser(c echo.Context) *repo.User {
+func GetUser(c *echo.Context) *repo.User {
 	u, _ := middleware.GetSubject(c).(*repo.User)
 	return u
 }

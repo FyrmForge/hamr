@@ -1,11 +1,11 @@
 package web
 
 import (
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"{{.Module}}/internal/web/components"
 )
 
-templ homePage(c echo.Context) {
+templ homePage(c *echo.Context) {
 	@components.Layout(c, "{{.Name}}") {
 		<main class="container">
 			<h1>{{.Name}}</h1>

@@ -12,7 +12,7 @@ import (
 
 	"github.com/FyrmForge/hamr/pkg/storage"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // VideoStore handles video upload, processing, serving, and deletion.

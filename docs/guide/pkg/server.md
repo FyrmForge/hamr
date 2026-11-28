@@ -1,6 +1,6 @@
 # Server — Echo Wrapper
 
-`hamr/pkg/server` wraps Echo v4 with functional options, production-safe defaults, and
+`hamr/pkg/server` wraps Echo v5 with functional options, production-safe defaults, and
 graceful shutdown on SIGINT/SIGTERM.
 
 ## Quick Start
@@ -181,7 +181,7 @@ request it through the public domain and directly at the platform's own domain
 `X-Forwarded-For`, `X-Real-IP` and `CF-Connecting-IP` headers, and read the values:
 
 ```go
-e.GET("/__debug/ip", func(c echo.Context) error {
+e.GET("/__debug/ip", func(c *echo.Context) error {
     h := c.Request().Header
     return c.JSON(200, map[string]string{
         "remote_addr":      c.Request().RemoteAddr, // direct peer
@@ -325,11 +325,11 @@ func (s *Server) Start() error
 func (s *Server) Shutdown(ctx context.Context) error
 
 // Routes
-func (s *Server) GET(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-func (s *Server) POST(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-func (s *Server) PUT(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-func (s *Server) DELETE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-func (s *Server) PATCH(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
+func (s *Server) GET(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+func (s *Server) POST(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+func (s *Server) PUT(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+func (s *Server) DELETE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+func (s *Server) PATCH(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
 func (s *Server) Group(prefix string, m ...echo.MiddlewareFunc) *echo.Group
 
 // Options

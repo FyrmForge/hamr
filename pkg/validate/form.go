@@ -5,12 +5,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // FieldRenderer renders a per-field validation result. Used by
 // ValidationHandler to produce the HTTP response (typically an OOB swap).
-type FieldRenderer func(c echo.Context, field, errMsg string) error
+type FieldRenderer func(c *echo.Context, field, errMsg string) error
 
 // ---------------------------------------------------------------------------
 // Form
@@ -41,7 +41,7 @@ type fieldDef struct {
 //
 // Per-field short-circuit is always on: rules for a single field stop at the
 // first failure. Per-form short-circuit is controlled by WithShortCircuit.
-func (f Form) Validate(c echo.Context) map[string]string {
+func (f Form) Validate(c *echo.Context) map[string]string {
 	var errs map[string]string
 
 	for _, fd := range f.fields {
@@ -75,7 +75,7 @@ func (f Form) Validate(c echo.Context) map[string]string {
 // Unknown fields are silently ignored — the handler returns an empty/no-error
 // response via the renderer.
 func (f Form) ValidationHandler(paramName string) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		fieldName := c.Param(paramName)
 
 		fd, ok := f.findField(fieldName)
@@ -96,7 +96,7 @@ func (f Form) ValidationHandler(paramName string) echo.HandlerFunc {
 
 // validateField runs the rules for a single field definition and returns
 // the first error message, or "".
-func (f Form) validateField(c echo.Context, fd fieldDef, value string) string {
+func (f Form) validateField(c *echo.Context, fd fieldDef, value string) string {
 	for _, rule := range fd.rules {
 		if msg := rule(value); msg != "" {
 			if fd.msg != "" {
@@ -120,7 +120,7 @@ func (f Form) validateField(c echo.Context, fd fieldDef, value string) string {
 
 // render calls the field-level renderer if set, otherwise the form-level
 // renderer. If neither is set, it returns a minimal plain-text response.
-func (f Form) render(c echo.Context, fd fieldDef, fieldName, errMsg string) error {
+func (f Form) render(c *echo.Context, fd fieldDef, fieldName, errMsg string) error {
 	if fd.renderer != nil {
 		return fd.renderer(c, fieldName, errMsg)
 	}
@@ -207,7 +207,7 @@ func (fb FieldBuilder) WithRenderer(fn FieldRenderer) FieldBuilder {
 // rules and only if all standard rules pass.
 //
 // Note: WithTrim only trims the current field's value before it is passed
-// to rules. Values read from echo.Context inside a CtxRule (e.g.
+// to rules. Values read from *echo.Context inside a CtxRule (e.g.
 // c.FormValue("other_field")) are untrimmed. Apply strings.TrimSpace
 // manually if cross-field comparisons need consistent trimming.
 func (fb FieldBuilder) WithCtx(rules ...CtxRule) FieldBuilder {

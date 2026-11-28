@@ -7,12 +7,12 @@ import (
 
 	"github.com/FyrmForge/hamr/pkg/ctx"
 	"github.com/FyrmForge/hamr/pkg/middleware"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func rbacContext(subject any) echo.Context {
+func rbacContext(subject any) *echo.Context {
 	e := echo.New()
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
@@ -36,7 +36,7 @@ func TestRequireRoles_allowed(t *testing.T) {
 	c := rbacContext(&testUser{ID: "1"})
 
 	var called bool
-	handler := middleware.RequireRoles(alwaysAllow, "admin")(func(c echo.Context) error {
+	handler := middleware.RequireRoles(alwaysAllow, "admin")(func(c *echo.Context) error {
 		called = true
 		return c.String(http.StatusOK, "ok")
 	})
@@ -49,7 +49,7 @@ func TestRequireRoles_allowed(t *testing.T) {
 func TestRequireRoles_forbidden(t *testing.T) {
 	c := rbacContext(&testUser{ID: "1"})
 
-	handler := middleware.RequireRoles(alwaysDeny, "admin")(func(c echo.Context) error {
+	handler := middleware.RequireRoles(alwaysDeny, "admin")(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -63,7 +63,7 @@ func TestRequireRoles_forbidden(t *testing.T) {
 func TestRequireRoles_noSubject(t *testing.T) {
 	c := rbacContext(nil)
 
-	handler := middleware.RequireRoles(alwaysAllow, "admin")(func(c echo.Context) error {
+	handler := middleware.RequireRoles(alwaysAllow, "admin")(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -82,7 +82,7 @@ func TestRequireActive_active(t *testing.T) {
 	c := rbacContext(&testUser{ID: "1"})
 
 	var called bool
-	handler := middleware.RequireActive(alwaysActive)(func(c echo.Context) error {
+	handler := middleware.RequireActive(alwaysActive)(func(c *echo.Context) error {
 		called = true
 		return c.String(http.StatusOK, "ok")
 	})
@@ -95,7 +95,7 @@ func TestRequireActive_active(t *testing.T) {
 func TestRequireActive_inactive(t *testing.T) {
 	c := rbacContext(&testUser{ID: "1"})
 
-	handler := middleware.RequireActive(alwaysInactive)(func(c echo.Context) error {
+	handler := middleware.RequireActive(alwaysInactive)(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -109,7 +109,7 @@ func TestRequireActive_inactive(t *testing.T) {
 func TestRequireActive_noSubject(t *testing.T) {
 	c := rbacContext(nil)
 
-	handler := middleware.RequireActive(alwaysActive)(func(c echo.Context) error {
+	handler := middleware.RequireActive(alwaysActive)(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 

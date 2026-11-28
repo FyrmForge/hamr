@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/FyrmForge/hamr/pkg/middleware"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -24,7 +24,7 @@ func TestCacheControl_immutableAssets(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := e.NewContext(req, rec)
 
-			handler := middleware.CacheControl(false)(func(c echo.Context) error {
+			handler := middleware.CacheControl(false)(func(c *echo.Context) error {
 				return c.String(http.StatusOK, "ok")
 			})
 
@@ -43,7 +43,7 @@ func TestCacheControl_staticAssets(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := e.NewContext(req, rec)
 
-			handler := middleware.CacheControl(false)(func(c echo.Context) error {
+			handler := middleware.CacheControl(false)(func(c *echo.Context) error {
 				return c.String(http.StatusOK, "ok")
 			})
 
@@ -60,7 +60,7 @@ func TestCacheControl_htmlPage(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.CacheControl(false)(func(c echo.Context) error {
+	handler := middleware.CacheControl(false)(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -78,7 +78,7 @@ func TestCacheControl_dynamicCachingOptOut(t *testing.T) {
 
 	handler := middleware.CacheControlWithConfig(middleware.CacheConfig{
 		AllowDynamicCaching: true,
-	})(func(c echo.Context) error {
+	})(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
@@ -97,7 +97,7 @@ func TestCacheControl_disableCaching(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := e.NewContext(req, rec)
 
-			handler := middleware.CacheControl(true)(func(c echo.Context) error {
+			handler := middleware.CacheControl(true)(func(c *echo.Context) error {
 				return c.String(http.StatusOK, "ok")
 			})
 
@@ -122,7 +122,7 @@ func TestCacheControl_fingerprintedAssets(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := e.NewContext(req, rec)
 
-			handler := middleware.CacheControl(false)(func(c echo.Context) error {
+			handler := middleware.CacheControl(false)(func(c *echo.Context) error {
 				return c.String(http.StatusOK, "ok")
 			})
 
@@ -158,7 +158,7 @@ func TestCacheControlWithConfig_customExtensions(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := e.NewContext(req, rec)
 
-			handler := middleware.CacheControlWithConfig(cfg)(func(c echo.Context) error {
+			handler := middleware.CacheControlWithConfig(cfg)(func(c *echo.Context) error {
 				return c.String(http.StatusOK, "ok")
 			})
 
@@ -181,7 +181,7 @@ func TestCacheControlWithConfig_customDurations(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/img/logo.png", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	handler := middleware.CacheControlWithConfig(cfg)(func(c echo.Context) error {
+	handler := middleware.CacheControlWithConfig(cfg)(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 	require.NoError(t, handler(c))
@@ -203,7 +203,7 @@ func TestCacheControlWithConfig_disableCaching(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
-	handler := middleware.CacheControlWithConfig(cfg)(func(c echo.Context) error {
+	handler := middleware.CacheControlWithConfig(cfg)(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 
