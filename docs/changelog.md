@@ -241,6 +241,12 @@ the TL;DR on top of it.
 
 ### Fixed
 
+- **Scaffolded compose healthchecks tolerate a slow first start.** The
+  postgres (and rustfs) healthcheck had about a 10s budget, so initdb on a
+  fresh volume under load was reported `unhealthy` and `compose up --wait`
+  failed. Both now set `start_period: 60s` (failures inside it don't count)
+  with `start_interval: 1s` to keep the poll fast. Existing apps: copy the
+  two lines into `docker/docker-compose.yaml`.
 - **`hamr vendor` honours `[static].dir`.** New deps were always written to
   `frontend/static/js/`; they now go under the `hamr.toml` `[static].dir`
   (deps already in `hamr.vendor.json` keep their recorded path).

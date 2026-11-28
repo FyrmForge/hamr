@@ -23,6 +23,11 @@ services:
       interval: 2s
       timeout: 3s
       retries: 5
+      # Failures inside start_period don't count, so a slow first initdb
+      # (loaded machine, CI) isn't reported unhealthy; start_interval keeps
+      # the poll fast until then.
+      start_period: 60s
+      start_interval: 1s
 {{- end}}
 {{- if eq .StorageBackend "s3"}}
 
@@ -43,6 +48,11 @@ services:
       interval: 2s
       timeout: 3s
       retries: 5
+      # Failures inside start_period don't count, so a slow first initdb
+      # (loaded machine, CI) isn't reported unhealthy; start_interval keeps
+      # the poll fast until then.
+      start_period: 60s
+      start_interval: 1s
 {{- end}}
 
 volumes:
