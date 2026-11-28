@@ -90,8 +90,7 @@ scaffolded_at = "2026-04-24"
 ## `[options]` — Recorded `hamr new` choices
 
 Informational record of what was opted into at scaffold time. Read at runtime
-by `hamr add skill` (`alpine`, to tailor installed skill content) and
-`hamr add service` (`database`, `db_connector`, `auth`, `locale`, so a new
+by `hamr add service` (`database`, `db_connector`, `auth`, `locale`, so a new
 service's wiring matches the project), and copied into `hamr ai upgrade`
 reports. The rest are kept as an audit trail for
 humans and for tooling that may want to compare against current state.
@@ -107,7 +106,6 @@ humans and for tooling that may want to compare against current state.
 | `stripe`      | bool   | |
 | `locale`      | bool   | |
 | `storage`     | string | `"local"` \| `"s3"` |
-| `alpine`      | bool   | |
 
 ## `[ai]` — AI artifact directory
 

@@ -274,7 +274,7 @@ func applySetup(root string, c *setupChoices, dryRun bool) error {
 				fmt.Printf("  would install %s skill %s → %s\n", target, skill, dest)
 				continue
 			}
-			if err := generator.InstallSkill(skill, dest, true, loadSkillData(false)); err != nil {
+			if err := generator.InstallSkill(skill, dest, true); err != nil {
 				return fmt.Errorf("install %s skill %s: %w", target, skill, err)
 			}
 			fmt.Printf("  wrote %s skill %s → %s\n", target, skill, dest)

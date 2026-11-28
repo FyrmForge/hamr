@@ -24,7 +24,6 @@ The wizard asks, in order:
 | Localisation (i18n) | `--locale` | |
 | WebSocket | `--websocket` | |
 | E2E testing | `--e2e` | Skipped (forced off) for SQLite |
-| Alpine.js | `--alpine` | |
 | Stripe | `--stripe` | |
 | Dev email inbox | `--email-mock` | |
 | Feature flags | `--feature-flags` | |
@@ -47,7 +46,6 @@ hamr new myapp \
   --locale=false \
   --websocket=false \
   --e2e=false \
-  --alpine=false \
   --stripe=false \
   --email-mock=false \
   --feature-flags=false

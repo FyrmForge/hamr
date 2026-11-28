@@ -31,12 +31,6 @@ func SkillDirName(skill string) string {
 	return "hamr-" + skill
 }
 
-// SkillData is the render context passed to skill templates. Fields mirror
-// scaffold options that the skill's guidance depends on.
-type SkillData struct {
-	IncludeAlpine bool
-}
-
 // InstallSkill copies the embedded tree for one skill into destDir. The tree
 // is target-independent (the SKILL.md format is a cross-tool standard).
 // Files with a .tmpl suffix are rendered as Go text/template (with [[ ]]
@@ -44,7 +38,7 @@ type SkillData struct {
 // written with the suffix stripped. All other files are copied verbatim.
 // When destDir already exists and force is false, it returns an error.
 // When force is true, the existing destDir is removed before writing.
-func InstallSkill(skill, destDir string, force bool, data SkillData) error {
+func InstallSkill(skill, destDir string, force bool) error {
 	src := filepath.ToSlash(filepath.Join("templates", "skills", skill))
 	if _, err := fs.Stat(templates, src); err != nil {
 		return fmt.Errorf("unknown skill %q", skill)
@@ -78,7 +72,7 @@ func InstallSkill(skill, destDir string, force bool, data SkillData) error {
 		}
 
 		if strings.HasSuffix(rel, ".tmpl") {
-			rendered, err := renderSkillTemplate(path, content, data)
+			rendered, err := renderSkillTemplate(path, content)
 			if err != nil {
 				return err
 			}
@@ -93,13 +87,13 @@ func InstallSkill(skill, destDir string, force bool, data SkillData) error {
 // renderSkillTemplate parses a skill template with [[ ]] delimiters (so the
 // many literal {{ ... }} references inside skill markdown stay untouched) and
 // returns the rendered bytes.
-func renderSkillTemplate(path string, content []byte, data SkillData) ([]byte, error) {
+func renderSkillTemplate(path string, content []byte) ([]byte, error) {
 	tmpl, err := template.New(filepath.Base(path)).Delims("[[", "]]").Parse(string(content))
 	if err != nil {
 		return nil, fmt.Errorf("parse skill template %s: %w", path, err)
 	}
 	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, data); err != nil {
+	if err := tmpl.Execute(&buf, nil); err != nil {
 		return nil, fmt.Errorf("render skill template %s: %w", path, err)
 	}
 	return buf.Bytes(), nil

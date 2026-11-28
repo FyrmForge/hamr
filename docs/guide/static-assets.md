@@ -62,12 +62,12 @@ Frontend JavaScript dependencies are vendored into `frontend/static/js/` — no 
 ```sh
 hamr vendor                     # vendor all deps at locked versions
 hamr vendor htmx                # vendor only htmx
-hamr vendor alpine@3.14.9       # pin a specific version
+hamr vendor htmx@2.0.11         # pin a specific version
 hamr vendor --update            # re-vendor all at latest
 hamr vendor --verify            # check checksums
 ```
 
-Built-in deps: `htmx`, `alpine`, `idiomorph`. New projects vendor `htmx` and `idiomorph` automatically; `alpine` is only vendored when the project opts in (`hamr new --alpine`). Run `hamr vendor alpine` later to opt in. Checksums are recorded in `hamr.vendor.json`.
+Built-in deps: `htmx`, `idiomorph`. New projects vendor both automatically. Checksums are recorded in `hamr.vendor.json`.
 
 For custom dependencies:
 

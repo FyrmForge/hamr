@@ -1,5 +1,7 @@
 # ADR-000: HAMR Framework - Base Architecture & Implementation Plan
 
+> 2026-11-28: Alpine.js support removed from hamr; see changelog.
+
 - **Status**: Accepted
 - **Date**: 2026-02-28
 - **Authors**: JamesTiberiusKirk

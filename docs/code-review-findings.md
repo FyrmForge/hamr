@@ -159,7 +159,7 @@ Clean: sink.go, hotkeys.go, run.go state machine, wrap.go (`hardwrap`/`visualRow
 
 7. **MEDIUM / high — `internal/scaffold/gitdiff.go:49-58` + `cmd/upgrade.go:75-80`.** `GitDiff` uses the raw metadata version as tag (`"v" + base`) with no pre-release stripping — projects scaffolded by dev builds have baseline `X.Y.Z-dev`, tag `vX.Y.Z-dev` never exists, upgrade is permanently broken without `--from`. `ParseVersion` knows how to strip `-dev`; this path doesn't use it.
 
-8. **MEDIUM / high — `internal/cli/generator/vendor.go:166-174`.** Skip-if-vendored compares `existing.Version` against the **registry default**, not the locked version — pins (`hamr vendor alpine@3.15.0`) are silently re-downloaded at the default and the lock overwritten on the next `VendorAll` (which `hamr new` runs automatically). Pins are effectively meaningless.
+8. **MEDIUM / high — `internal/cli/generator/vendor.go:166-174`.** Skip-if-vendored compares `existing.Version` against the **registry default**, not the locked version — pins (`hamr vendor htmx@2.0.10`) are silently re-downloaded at the default and the lock overwritten on the next `VendorAll` (which `hamr new` runs automatically). Pins are effectively meaningless.
 
 9. **MEDIUM / medium — `internal/browsercapture/capture.go:239-263`.** The rod launcher is never cleaned up (`l.Cleanup()` absent) — every `hamr ai capture` leaks a multi-MB Chromium profile dir; if `browser.Connect()` fails after launch, the browser process isn't explicitly killed.
 

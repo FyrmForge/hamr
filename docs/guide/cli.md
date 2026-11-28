@@ -323,7 +323,7 @@ Notes:
 
 Install AI agent skills for working on a HAMR project. Three are available:
 
-- **`hamr`** — the framework skill: the CLI, the `pkg/*` packages, and the project's Go + templ + HTMX conventions (plus Alpine.js guidance when the project opted in). Rendered per project: it reads `hamr.toml` to tailor its content; `--global` installs skip this and use default-off assumptions.
+- **`hamr`** — the framework skill: the CLI, the `pkg/*` packages, and the project's Go + templ + HTMX conventions.
 - **`qa-loop`** — an iterative QA test-and-fix loop that drives the app with Playwright MCP across device profiles, checks functional + UI/UX watch-lists, scores each round, and fixes findings. Uses hamr MCP for everything server-side.
 - **`pr-publish`** — creates or refreshes a GitHub PR with a structured body, gist-hosted screenshots, and a stepped flow GIF captured from the live dev server.
 
@@ -637,13 +637,13 @@ hamr vendor [dep[@version]] [flags]
 ```sh
 hamr vendor                          # vendor all deps at default/locked versions
 hamr vendor htmx                     # vendor only htmx
-hamr vendor alpine@3.14.9            # vendor alpine at pinned version
+hamr vendor htmx@2.0.11              # vendor htmx at pinned version
 hamr vendor --update                 # re-vendor all at latest
 hamr vendor --verify                 # check checksums
 hamr vendor --url <url> --out <path> # custom dependency
 ```
 
-Downloads files to `frontend/static/js/` and records checksums in `hamr.vendor.json`. Built-in deps: `htmx`, `alpine`, `idiomorph`.
+Downloads files to `frontend/static/js/` and records checksums in `hamr.vendor.json`. Built-in deps: `htmx`, `idiomorph`.
 
 ## hamr rename-module
 

@@ -17,7 +17,7 @@ An opinionated Go full-stack framework and project scaffolding CLI. HAMR extract
 hamr new
 ```
 
-You get a production-ready Go + Templ + HTMX application (with optional Alpine.js) with sensible defaults, structured logging, database migrations, session auth, and AI-ready documentation baked in.
+You get a production-ready Go + Templ + HTMX application with sensible defaults, structured logging, database migrations, session auth, and AI-ready documentation baked in.
 
 ## Documentation
 
@@ -80,7 +80,7 @@ HAMR is two things:
 | `hamr ai upgrade`           | Diff scaffold changes between project version and current HAMR      |
 | `hamr gen static`           | Fingerprint static assets into dist/ with compile-time manifest     |
 | `hamr gen locale`           | Generate type-safe Go accessors from locale JSON                    |
-| `hamr vendor`               | Download and checksum frontend JS dependencies (htmx, alpine, etc) |
+| `hamr vendor`               | Download and checksum frontend JS dependencies (htmx, idiomorph) |
 | `hamr sync`                 | Sync a local directory to an S3-compatible bucket                   |
 | `hamr rename-module <path>` | Rename the Go module and update all import paths                    |
 | `hamr lint templ`           | Lint `.templ` files for common issues                               |
@@ -151,7 +151,7 @@ myproject/
 │       ├── server.go        # Routes and middleware stack
 │       ├── handler/         # One package per domain (home/, auth/, errors/)
 │       └── components/      # Shared Templ components and layout
-├── static/                  # CSS, JS (vendored HTMX + idiomorph; Alpine if opted in), images
+├── static/                  # CSS, JS (vendored HTMX + idiomorph), images
 ├── docs/                    # ADRs, feature specs, AI guides
 ├── docker/                  # Docker Compose for PostgreSQL
 ├── .github/workflows/       # CI and deploy pipelines
@@ -169,7 +169,7 @@ myproject/
 | Language        | Go 1.27+                           |
 | HTTP            | Echo v4                            |
 | Templates       | Templ                              |
-| Interactivity   | HTMX (+ optional Alpine.js)        |
+| Interactivity   | HTMX                               |
 | Database        | PostgreSQL (pgx) or SQLite, via sqlx or GORM |
 | Migrations      | golang-migrate                     |
 | Auth            | Argon2id + cookie sessions         |

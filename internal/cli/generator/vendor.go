@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -32,11 +33,6 @@ var defaultRegistry = map[string]VendorDep{
 		Version: "2.0.11",
 		URL:     "https://unpkg.com/htmx.org@{{.Version}}/dist/htmx.min.js",
 		Out:     "frontend/static/js/htmx.min.js",
-	},
-	"alpine": {
-		Version: "3.14.9",
-		URL:     "https://unpkg.com/alpinejs@{{.Version}}/dist/cdn.min.js",
-		Out:     "frontend/static/js/alpine.min.js",
 	},
 	"idiomorph": {
 		Version: "0.3.0",
@@ -67,7 +63,7 @@ func VendorAll(dir string, update bool, deps []string) error {
 	for _, name := range selected {
 		reg, ok := defaultRegistry[name]
 		if !ok {
-			return fmt.Errorf("unknown dependency %q (known: htmx, alpine, idiomorph)", name)
+			return fmt.Errorf("unknown dependency %q (known: %s)", name, knownDeps())
 		}
 		if err := vendorDep(dir, name, reg.Version, reg, lock, update, false); err != nil {
 			return fmt.Errorf("vendor %s: %w", name, err)
@@ -78,13 +74,13 @@ func VendorAll(dir string, update bool, deps []string) error {
 }
 
 // VendorOne downloads a single dependency by name. The name may include a
-// version suffix like "alpine@3.14.9".
+// version suffix like "htmx@2.0.11".
 func VendorOne(dir, nameArg string, update bool) error {
 	name, version := parseNameVersion(nameArg)
 
 	reg, ok := defaultRegistry[name]
 	if !ok {
-		return fmt.Errorf("unknown dependency %q (known: htmx, alpine, idiomorph)", name)
+		return fmt.Errorf("unknown dependency %q (known: %s)", name, knownDeps())
 	}
 
 	explicit := version != ""
@@ -332,4 +328,14 @@ func parseNameVersion(s string) (name, version string) {
 		return before, after
 	}
 	return s, ""
+}
+
+// knownDeps lists the registry names for error messages.
+func knownDeps() string {
+	names := make([]string, 0, len(defaultRegistry))
+	for name := range defaultRegistry {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return strings.Join(names, ", ")
 }

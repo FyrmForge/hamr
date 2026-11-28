@@ -22,6 +22,16 @@ the TL;DR on top of it.
   -> v0.25.0, x/term v0.47.0 -> v0.48.0, x/text v0.43.0 -> v0.44.0, x/sys
   v0.49.0 -> v0.50.0.
 
+### Removed
+
+- **Alpine.js support removed**: the `hamr new --alpine` flag and wizard
+  prompt, the `alpine` entry in `hamr vendor`, the `[options].alpine`
+  hamr.toml key and the Alpine sections of the `hamr` skill. Existing apps
+  keep working: their vendored alpine.min.js and layout tag are untouched,
+  `hamr vendor --verify` still checks the file, and a leftover `alpine` key in
+  hamr.toml is ignored. Scripts passing `--alpine` must drop it. To update
+  Alpine yourself use `hamr vendor --url ... --out frontend/static/js/alpine.min.js`.
+
 ### Changed
 
 - **templ v0.3.1100 -> v0.3.1118.** Scaffolds pin it via

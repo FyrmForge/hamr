@@ -85,9 +85,9 @@ func TestResolveURL(t *testing.T) {
 }
 
 func TestParseNameVersion(t *testing.T) {
-	name, ver := parseNameVersion("alpine@3.14.9")
-	assert.Equal(t, "alpine", name)
-	assert.Equal(t, "3.14.9", ver)
+	name, ver := parseNameVersion("htmx@2.0.11")
+	assert.Equal(t, "htmx", name)
+	assert.Equal(t, "2.0.11", ver)
 
 	name, ver = parseNameVersion("htmx")
 	assert.Equal(t, "htmx", name)
@@ -131,14 +131,11 @@ func TestDownloadAndChecksum_httpError(t *testing.T) {
 }
 
 // newTestServer returns an httptest server that serves known JS content
-// for the three default dependencies.
+// for the default dependencies.
 func newTestServer() *httptest.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/htmx.min.js", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = fmt.Fprint(w, "/* htmx */")
-	})
-	mux.HandleFunc("/alpine.min.js", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = fmt.Fprint(w, "/* alpine */")
 	})
 	mux.HandleFunc("/idiomorph.min.js", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = fmt.Fprint(w, "/* idiomorph */")
@@ -161,11 +158,6 @@ func withTestRegistry(t *testing.T, baseURL string) {
 		URL:     baseURL + "/htmx.min.js",
 		Out:     "static/js/htmx.min.js",
 	}
-	defaultRegistry["alpine"] = VendorDep{
-		Version: "3.14.9",
-		URL:     baseURL + "/alpine.min.js",
-		Out:     "static/js/alpine.min.js",
-	}
 	defaultRegistry["idiomorph"] = VendorDep{
 		Version: "0.3.0",
 		URL:     baseURL + "/idiomorph.min.js",
@@ -185,19 +177,17 @@ func TestVendorAll(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, VendorAll(dir, false, nil))
 
-	// All 3 files should exist.
+	// Both files should exist.
 	assertFileExists(t, dir, "static/js/htmx.min.js")
-	assertFileExists(t, dir, "static/js/alpine.min.js")
 	assertFileExists(t, dir, "static/js/idiomorph.min.js")
 
-	// Lock file should exist with 3 entries.
+	// Lock file should exist with 2 entries.
 	lock, err := readLockFile(dir)
 	require.NoError(t, err)
-	assert.Len(t, lock.Deps, 3)
+	assert.Len(t, lock.Deps, 2)
 
 	// Verify checksums are recorded.
 	assert.Equal(t, sha256hex("/* htmx */"), lock.Deps["htmx"].SHA256)
-	assert.Equal(t, sha256hex("/* alpine */"), lock.Deps["alpine"].SHA256)
 	assert.Equal(t, sha256hex("/* idiomorph */"), lock.Deps["idiomorph"].SHA256)
 }
 
@@ -211,12 +201,10 @@ func TestVendorAll_withDepsFilter(t *testing.T) {
 
 	assertFileExists(t, dir, "static/js/htmx.min.js")
 	assertFileExists(t, dir, "static/js/idiomorph.min.js")
-	assertFileNotExists(t, dir, "static/js/alpine.min.js")
 
 	lock, err := readLockFile(dir)
 	require.NoError(t, err)
 	assert.Len(t, lock.Deps, 2)
-	assert.NotContains(t, lock.Deps, "alpine")
 }
 
 func TestVendorAll_unknownDepInFilter(t *testing.T) {
@@ -239,7 +227,7 @@ func TestVendorOne(t *testing.T) {
 	require.NoError(t, VendorOne(dir, "htmx", false))
 
 	assertFileExists(t, dir, "static/js/htmx.min.js")
-	assertFileNotExists(t, dir, "static/js/alpine.min.js")
+	assertFileNotExists(t, dir, "static/js/idiomorph.min.js")
 
 	lock, err := readLockFile(dir)
 	require.NoError(t, err)
@@ -253,18 +241,24 @@ func TestVendorOne_withVersion(t *testing.T) {
 	withTestRegistry(t, ts.URL)
 
 	dir := t.TempDir()
-	require.NoError(t, VendorOne(dir, "alpine@3.14.9", false))
+	require.NoError(t, VendorOne(dir, "idiomorph@9.9.9", false))
 
-	assertFileExists(t, dir, "static/js/alpine.min.js")
+	assertFileExists(t, dir, "static/js/idiomorph.min.js")
 
 	lock, err := readLockFile(dir)
 	require.NoError(t, err)
-	assert.Equal(t, "3.14.9", lock.Deps["alpine"].Version)
+	assert.Equal(t, "9.9.9", lock.Deps["idiomorph"].Version)
 }
 
 func TestVendorOne_unknownDep(t *testing.T) {
 	dir := t.TempDir()
 	err := VendorOne(dir, "jquery", false)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "unknown dependency")
+	assert.Contains(t, err.Error(), "htmx, idiomorph")
+
+	// alpine was removed from the registry; it is just an unknown dependency.
+	err = VendorOne(dir, "alpine", false)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unknown dependency")
 }

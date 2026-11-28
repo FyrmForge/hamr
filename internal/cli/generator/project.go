@@ -47,7 +47,6 @@ type ProjectConfig struct {
 	StripeWebhookSecret string
 	IncludeEmailMock    bool // wire pkg/emailmock + enable /__hamr/mail in hamr.toml
 	IncludeLocale       bool
-	IncludeAlpine       bool
 	IncludeFlags        bool   // pkg/flags: feature flags table, store, admin page
 	DefaultLocale       string // default: "en"
 	HamrVersion         string // HAMR version at scaffold time

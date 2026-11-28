@@ -11,7 +11,7 @@ HAMR is an opinionated Go full-stack framework: Echo, templ and htmx with sessio
 ## The basics
 
 - [Routing and handlers](routing.md) — Server setup, route groups, page packages, errors
-- [Templates and htmx](templates.md) — templ components, the layout, htmx helpers, optional Alpine.js
+- [Templates and htmx](templates.md) — templ components, the layout, htmx helpers
 - [Forms and validation](validation.md) — Validators, per-field htmx validation, CSRF, flash messages
 - [Static assets](static-assets.md) — CSS, JS vendoring, static pages, fingerprinting, CDN
 

@@ -1,6 +1,6 @@
 # HAMR Coding Practices
 
-Conventions for writing Go handlers, `.templ` files, HTMX-driven UIs,[[if .IncludeAlpine]] Alpine components,[[end]] and forms in a HAMR project. Violating these is usually the reason something "silently doesn't work" — especially with templ and HTMX.
+Conventions for writing Go handlers, `.templ` files, HTMX-driven UIs, and forms in a HAMR project. Violating these is usually the reason something "silently doesn't work" — especially with templ and HTMX.
 
 ---
 
@@ -103,9 +103,6 @@ templ Layout(title string) {
             <title>{ title }</title>
             <link rel="stylesheet" href={ StaticURL("css/app.css") }/>
             <script src={ StaticURL("js/htmx.min.js") } defer></script>
-[[- if .IncludeAlpine]]
-            <script src={ StaticURL("js/alpine.min.js") } defer></script>
-[[- end]]
         </head>
         <body>
             { children... }
@@ -165,9 +162,6 @@ func (h *Handler) UserList(c echo.Context) error {
 
 - Server-fired client events: `htmx.Trigger(c.Response(), "userCreated", "showToast")`.
 - Timing variants: `htmx.TriggerAfterSettle(...)`, `htmx.TriggerAfterSwap(...)`.
-[[- if .IncludeAlpine]]
-- In Alpine: `x-on:user-created.window="..."` to react.
-[[- end]]
 
 ### Swap and target overrides
 
@@ -208,33 +202,6 @@ return respond.Redirect(c, "/users/" + in.ID)
 This prevents form resubmission on refresh and plays nicely with HTMX's `HX-Redirect`.
 
 ---
-[[- if .IncludeAlpine]]
-
-## Alpine.js
-
-Alpine owns *local* UI state. It is NOT the place for cross-page state, data fetching, or business logic — that's the server's job via HTMX.
-
-### When Alpine is the right tool
-
-- Toggling local UI: dropdown open/closed, tab selection, modal visibility.
-- Read-only client transforms: format a date, filter a small list already on the page.
-- Reacting to HTMX events: `x-on:htmx:after-swap.window="..."`.
-
-### When Alpine is the WRONG tool
-
-- Anything that needs server data → HTMX fetch, server re-renders the fragment.
-- Persisting state across pages → server + cookies/session, not `Alpine.store`.
-- Form validation that needs server rules → `validate.Form.ValidationHandler`.
-
-### Conventions
-
-- Prefer inline `x-data="{ open: false }"` for single-component state.
-- Extract to an `Alpine.data('name', () => ({ ... }))` block in a `*.js` file only when the component grows past ~10 lines or is reused.
-- Use `x-transition` sparingly — CSS transitions are usually simpler.
-- Always use `.window` modifier on custom event listeners you bind from HTMX-triggered events, since HTMX dispatches on the body.
-
----
-[[- end]]
 
 ## Forms
 

@@ -11,7 +11,7 @@ This project was scaffolded using the HAMR framework (`github.com/FyrmForge/hamr
 
 - **Language**: Go {{.GoVersion}}
 - **HTTP**: Echo v4 (via `hamr/pkg/server`)
-- **Templates**: Templ + HTMX{{if .IncludeAlpine}} + Alpine.js{{end}}
+- **Templates**: Templ + HTMX
 {{- if eq .Database "sqlite"}}
 - **Database**: SQLite (via `hamr/pkg/db/sqlite`, pure-Go `modernc.org/sqlite` driver)
 {{- else}}

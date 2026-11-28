@@ -4138,7 +4138,7 @@ Behavior notes:
 > Install AI agent skills for working on a HAMR project.
 
 Three skills are available, each a self-contained directory the target AI coding tool can load:
-- `hamr` — the framework skill: the `hamr` CLI, the `github.com/FyrmForge/hamr/pkg/*` packages, and HAMR's Go + templ + HTMX coding practices (plus Alpine.js guidance when the project opted in via `hamr new --alpine`). Rendered per project: project installs read `hamr.toml` to decide which sections to include; `--global` installs default Alpine off. Contains `SKILL.md` plus three progressive-disclosure references under `references/` (CLI, packages, practices).
+- `hamr` — the framework skill: the `hamr` CLI, the `github.com/FyrmForge/hamr/pkg/*` packages, and HAMR's Go + templ + HTMX coding practices. Contains `SKILL.md` plus three progressive-disclosure references under `references/` (CLI, packages, practices).
 - `qa-loop` — an iterative QA test-and-fix loop: drives the app with Playwright MCP across device profiles, checks functional + UI/UX watch-lists, scores each round on a 1–10 scorecard, fixes findings root-cause-first, and loops (3 rounds default). All server-side actions go through hamr MCP (`dev.info`, `logs.read`, `make.run`, `mail.*`, `sms.*`, `stripe.*`).
 - `pr-publish` — creates or refreshes a GitHub PR with a short structured body, gist-hosted screenshots (uploaded via the gist's git remote — the gist API is text-only), and a stepped flow GIF captured live at 1440×900.
 
@@ -4253,7 +4253,6 @@ e2e = false
 stripe = false
 locale = false
 storage = "local"
-alpine = false
 
 [ai]
 # dir = ".hamr/ai"

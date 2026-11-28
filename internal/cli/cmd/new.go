@@ -162,9 +162,6 @@ When all flags are provided, no interactive prompts are shown.`,
 
 		// Auto-vendor JS dependencies (non-fatal).
 		deps := []string{"htmx", "idiomorph"}
-		if cfg.IncludeAlpine {
-			deps = append(deps, "alpine")
-		}
 		if err := generator.VendorAll(dir, false, deps); err != nil {
 			warnings = append(warnings, fmt.Sprintf("could not vendor JS dependencies: %v", err))
 		}
@@ -264,7 +261,6 @@ func applyWizardResult(cmd *cobra.Command, name string, res *wizardResult, cfg *
 	cfg.IncludeStripe = res.Stripe == "yes"
 	cfg.IncludeEmailMock = res.EmailMock == "yes"
 	cfg.IncludeLocale = res.Locale == "yes"
-	cfg.IncludeAlpine = res.Alpine == "yes"
 	cfg.IncludeFlags = res.FeatureFlags == "yes"
 
 	cfg.StorageBackend = res.StorageBackend
@@ -344,6 +340,5 @@ func init() {
 	newCmd.Flags().Bool("email-mock", false, "wire pkg/emailmock + the dev inbox at /__hamr/mail (mbox-persisted, Thunderbird-openable)")
 	newCmd.Flags().Bool("locale", false, "include localisation (i18n) support")
 	newCmd.Flags().Bool("feature-flags", false, "include feature flags (pkg/flags): feature_flags table, store, client wiring, dev widget action, and an admin page when auth is enabled")
-	newCmd.Flags().Bool("alpine", false, "include Alpine.js for local UI state")
 	newCmd.Flags().Bool("skip-version-check", false, "skip the \"is a newer hamr release available\" check")
 }

@@ -1,6 +1,6 @@
 # Templates and htmx
 
-HAMR renders HTML with templ, which compiles templates to type-safe Go, and adds interactivity with htmx so pages stay server-driven without client-side JavaScript. Alpine.js is an opt-in for local UI state.
+HAMR renders HTML with templ, which compiles templates to type-safe Go, and adds interactivity with htmx so pages stay server-driven without client-side JavaScript.
 
 **Package references:** [HTMX](pkg/htmx.md), [Respond](pkg/respond.md)
 
@@ -167,21 +167,6 @@ htmx.PushURL(c.Response(), "/users/42")
 htmx.ReplaceURL(c.Response(), "/users/42")
 ```
 
-## Alpine.js (optional)
-
-Alpine.js is opt-in. Enable it at scaffold time via `hamr new --alpine` (or answer **yes** to the Alpine prompt in the wizard). To add Alpine to an existing project, run `hamr vendor alpine` and add `<script src={ StaticURL("js/alpine.min.js") } defer></script>` to the layout's `<head>`. Use it for dropdowns, modals, tabs, and other local UI state:
-
-```html
-<div x-data="{ open: false }">
-    <button @click="open = !open">Toggle</button>
-    <div x-show="open" x-transition>
-        Dropdown content
-    </div>
-</div>
-```
-
-Alpine works alongside HTMX — use HTMX for server communication, Alpine for client-side UI state.
-
 ## The StaticURL helper
 
 Reference assets with `StaticURL` (in `internal/web/components/helpers.go`) instead of hardcoded paths. Inside `package components` call it directly; from page packages use `components.StaticURL`:
@@ -203,4 +188,4 @@ See [Static assets → CDN patterns](static-assets.md#cdn-patterns).
 
 ## Vendored JS
 
-htmx and idiomorph are vendored into `frontend/static/js/` (plus Alpine.js when you opt in); the scaffold layout loads only htmx, so add an idiomorph `<script>` if you use morph swaps. Manage versions with `hamr vendor` — see [Static assets](static-assets.md#js-vendoring).
+htmx and idiomorph are vendored into `frontend/static/js/`; the scaffold layout loads only htmx, so add an idiomorph `<script>` if you use morph swaps. Manage versions with `hamr vendor` — see [Static assets](static-assets.md#js-vendoring).

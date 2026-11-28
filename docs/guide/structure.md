@@ -40,7 +40,7 @@ myapp/
 │   ├── static/
 │   │   ├── css/              # base/, components/, layout/, pages/ (plain CSS)
 │   │   ├── images/
-│   │   └── js/               # htmx, idiomorph, main.js (alpine † if opted in)
+│   │   └── js/               # htmx, idiomorph, main.js
 │   └── dist/                 # Fingerprinted assets (created by `hamr gen static`)
 ├── docker/docker-compose.yaml # Postgres (and RustFS for s3) † not generated for SQLite + local storage
 ├── docs/                     # adr/, features/TEMPLATE.md, llms.txt, llms-full.txt
@@ -82,7 +82,7 @@ database = "postgres"
 db_connector = "sqlx"
 auth = "session"
 css = "plain"
-# websockets, e2e, stripe, locale, storage, alpine ...
+# websockets, e2e, stripe, locale, storage ...
 
 [static]                    # hamr gen static
 dir = "frontend/static"

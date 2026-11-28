@@ -10,14 +10,14 @@ import (
 var vendorCmd = &cobra.Command{
 	Use:   "vendor [dep[@version]]",
 	Short: "Download and checksum frontend JS dependencies",
-	Long: `Vendor frontend JavaScript dependencies (htmx, alpine, idiomorph) from CDN.
+	Long: `Vendor frontend JavaScript dependencies (htmx, idiomorph) from CDN.
 
 Downloads files to frontend/static/js/ and records checksums in hamr.vendor.json.
 
 Examples:
   hamr vendor                          # vendor all deps at default/locked versions
   hamr vendor htmx                     # vendor only htmx
-  hamr vendor alpine@3.14.9            # vendor alpine at pinned version
+  hamr vendor htmx@2.0.11              # vendor htmx at pinned version
   hamr vendor --update                 # re-vendor all at latest
   hamr vendor --verify                 # check checksums
   hamr vendor --url <url> --out <path> # custom dep`,

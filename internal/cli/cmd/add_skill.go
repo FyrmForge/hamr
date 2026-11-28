@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/FyrmForge/hamr/internal/cli/generator"
-	"github.com/FyrmForge/hamr/internal/scaffold"
 	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 )
@@ -17,7 +16,7 @@ var addSkillCmd = &cobra.Command{
 	Use:   "skill [target]",
 	Short: "Install AI agent skills for working on a HAMR project",
 	Long: `Install AI agent skills: the hamr framework skill (CLI, packages, Go + templ +
-HTMX practices, plus Alpine.js guidance when the project opted in), a QA
+HTMX practices), a QA
 test-and-fix loop driven over Playwright + hamr MCP, and a PR-publish workflow
 with gist-hosted screenshots.
 
@@ -101,7 +100,6 @@ func runAddSkill(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	data := loadSkillData(global)
 	seen := map[string]bool{} // codex and opencode share .agents/skills — write once
 	for _, target := range targets {
 		base, err := resolveSkillBase(target, global)
@@ -114,7 +112,7 @@ func runAddSkill(cmd *cobra.Command, args []string) error {
 		seen[base] = true
 		for _, skill := range skills {
 			dest := filepath.Join(base, generator.SkillDirName(skill))
-			if err := generator.InstallSkill(skill, dest, force, data); err != nil {
+			if err := generator.InstallSkill(skill, dest, force); err != nil {
 				return err
 			}
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Installed %s skill %s at %s\n", target, skill, dest)
@@ -236,34 +234,6 @@ func resolveSkillBase(target string, global bool) (string, error) {
 		return "", fmt.Errorf("no hamr.toml in current directory — run from a HAMR project root, or use --global")
 	}
 	return filepath.Join(cwd, rel), nil
-}
-
-// loadSkillData builds the render context for skill templates from the current
-// project. Global installs default to the scaffold baseline (Alpine off).
-// For project installs, Alpine is considered enabled if either hamr.toml's
-// [options].alpine is true, OR <static dir>/js/alpine.min.js exists on disk — the
-// disk check covers projects scaffolded before the alpine key was tracked and
-// projects that opted in via `hamr vendor alpine` post-scaffold.
-func loadSkillData(global bool) generator.SkillData {
-	if global {
-		return generator.SkillData{}
-	}
-	cwd, err := os.Getwd()
-	if err != nil {
-		return generator.SkillData{}
-	}
-
-	alpine := false
-	if meta, err := scaffold.LoadMetadata(filepath.Join(cwd, "hamr.toml")); err == nil {
-		alpine = meta.Options.Alpine
-	}
-	if !alpine {
-		if _, err := os.Stat(filepath.Join(cwd, staticDirFromConfig("static"), "js", "alpine.min.js")); err == nil {
-			alpine = true
-		}
-	}
-
-	return generator.SkillData{IncludeAlpine: alpine}
 }
 
 // skillToolDir maps a target name to the directory that tool reads skills
