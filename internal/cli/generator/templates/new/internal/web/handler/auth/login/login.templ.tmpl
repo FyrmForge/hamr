@@ -54,7 +54,7 @@ templ loginForm(c echo.Context, f LoginForm, errors map[string]string) {
 				id="email"
 				name="email"
 				value={ f.Email }
-				class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+				class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
 				hx-post="/login/validate/email"
 				hx-trigger="blur, hamr:revalidate"
 				hx-swap="none"
@@ -68,7 +68,7 @@ templ loginForm(c echo.Context, f LoginForm, errors map[string]string) {
 				autocomplete="current-password"
 				id="password"
 				name="password"
-				class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+				class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
 				hx-post="/login/validate/password"
 				hx-trigger="blur, hamr:revalidate"
 				hx-swap="none"

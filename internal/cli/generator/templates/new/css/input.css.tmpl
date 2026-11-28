@@ -1,3 +1,19 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source(none);
+
+@source "../../internal/web";
+@source not "../../internal/web/components/staticmanifest.go";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-hamr-metal-dark: #1F2326;
+  --color-hamr-metal-mid: #3A3F45;
+  --color-hamr-metal-light: #7A8188;
+  --color-hamr-metal-steel: #B8BEC6;
+
+  --color-hamr-fire-yellow: #FFD166;
+  --color-hamr-fire-orange: #FF8C32;
+  --color-hamr-fire-ember: #FF5A1F;
+  --color-hamr-fire-deep: #C92E0A;
+  --color-hamr-fire-glow: #FFB347;
+}

@@ -2,9 +2,10 @@
   "name": "{{.Name}}",
   "private": true,
   "scripts": {
-    "css:build": "npx tailwindcss -i ./css/input.css -o ./static/css/output.css --minify"
+    "css:build": "npx @tailwindcss/cli -i ./css/input.css -o ./static/css/output.css --minify"
   },
   "devDependencies": {
-    "tailwindcss": "3.4.19"
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
   }
 }

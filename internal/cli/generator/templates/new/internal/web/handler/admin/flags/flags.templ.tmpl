@@ -194,11 +194,11 @@ templ editPage(c echo.Context, v flagView) {
 				</div>
 				<div class="mb-4">
 					<label for="flag-subjects" class="block text-sm font-medium text-slate-400 mb-1">Subject IDs (comma-separated)</label>
-					<input type="text" id="flag-subjects" name="subjects" value={ v.Subjects } class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"/>
+					<input type="text" id="flag-subjects" name="subjects" value={ v.Subjects } class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"/>
 				</div>
 				<div class="mb-4">
 					<label for="flag-roles" class="block text-sm font-medium text-slate-400 mb-1">Roles (comma-separated)</label>
-					<input type="text" id="flag-roles" name="roles" value={ v.Roles } class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"/>
+					<input type="text" id="flag-roles" name="roles" value={ v.Roles } class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"/>
 				</div>
 				<div class="flex items-center gap-4">
 					<button type="submit" class="py-2 px-4 bg-blue-500 hover:bg-blue-400 text-white font-medium rounded-md transition-colors">Save</button>
@@ -269,7 +269,7 @@ templ audiencePicker(v flagView) {
 		</label>
 	</fieldset>
 	<label for="flag-percent" class="block text-sm font-medium text-slate-400 mb-1">Percent of users (0-100, used for "Percentage of users")</label>
-	<input type="number" min="0" max="100" id="flag-percent" name="percent" value={ v.Percent } class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"/>
+	<input type="number" min="0" max="100" id="flag-percent" name="percent" value={ v.Percent } class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"/>
 {{- else}}
 	<fieldset>
 		<legend>Audience</legend>
@@ -296,19 +296,19 @@ templ valueInput(v flagView) {
 {{- if eq .CSS "tailwind"}}
 	if v.Type == "bool" {
 		<label for="flag-value" class="block text-sm font-medium text-slate-400 mb-1">Value</label>
-		<select id="flag-value" name="value" class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
+		<select id="flag-value" name="value" class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
 			<option value="true" selected?={ v.Value != "false" }>On</option>
 			<option value="false" selected?={ v.Value == "false" }>Off</option>
 		</select>
 	} else if v.Type == "int" {
 		<label for="flag-value" class="block text-sm font-medium text-slate-400 mb-1">Value (number)</label>
-		<input type="number" step="1" id="flag-value" name="value" value={ v.Value } class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"/>
+		<input type="number" step="1" id="flag-value" name="value" value={ v.Value } class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"/>
 	} else if v.Type == "string" {
 		<label for="flag-value" class="block text-sm font-medium text-slate-400 mb-1">Value (text)</label>
-		<input type="text" id="flag-value" name="value" value={ v.Value } class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"/>
+		<input type="text" id="flag-value" name="value" value={ v.Value } class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"/>
 	} else {
 		<label for="flag-value" class="block text-sm font-medium text-slate-400 mb-1">Value (JSON)</label>
-		<textarea id="flag-value" name="value" rows="4" class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 font-mono">{ v.Value }</textarea>
+		<textarea id="flag-value" name="value" rows="4" class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100 focus:outline-hidden focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 font-mono">{ v.Value }</textarea>
 	}
 {{- else}}
 	if v.Type == "bool" {

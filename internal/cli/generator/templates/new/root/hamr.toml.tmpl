@@ -65,7 +65,7 @@ cmd = "templ generate"
 debounce = 100
 {{- if eq .CSS "tailwind"}}
 
-# One-shot build per change rather than `npx tailwindcss --watch` as a daemon:
+# One-shot build per change rather than `npx @tailwindcss/cli --watch` as a daemon:
 # the long-lived watcher leaks memory over a working day. watch globs stay
 # project-root-relative; dir only sets the working directory for cmd.
 [[dev.watch]]

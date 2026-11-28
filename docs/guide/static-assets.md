@@ -28,7 +28,9 @@ Choose `--css tailwind` during scaffolding:
 hamr new myapp --css tailwind
 ```
 
-Everything frontend lives under `frontend/` — `package.json`, `tailwind.config.js`, the `css/input.css` source, the `static/` tree, and the generated `dist/`. Nothing npm-related sits at the repo root. Dev machines and CI need Node.js and npm (`make install` runs `npm install`; `make build` runs `npm run css:build`). The compiled `frontend/static/css/output.css` is committed, so the Docker build doesn't need Node.
+Everything frontend lives under `frontend/` — `package.json`, the `css/input.css` source (Tailwind v4 is configured in CSS: palette in `@theme`, content paths in `@source`, dark variant via `@custom-variant`; there is no `tailwind.config.js`), the `static/` tree, and the generated `dist/`. Nothing npm-related sits at the repo root. Dev machines and CI need Node.js and npm (`make install` runs `npm install`; `make build` runs `npm run css:build`). The compiled `frontend/static/css/output.css` is committed, so the Docker build doesn't need Node.
+
+Tailwind v4 targets Safari 16.4+, Chrome 111+ and Firefox 128+.
 
 The scaffold adds a Tailwind watch rule to `hamr.toml`:
 

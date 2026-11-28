@@ -80,6 +80,15 @@ the TL;DR on top of it.
 
 ### Changed
 
+- **Scaffold: Tailwind CSS v3.4.19 -> v4.3.5** for `--css tailwind`. New
+  projects use CSS-first config: `frontend/tailwind.config.js` is gone and the
+  `hamr` palette (`@theme`), content paths (`@source`) and class dark mode
+  (`@custom-variant dark`) live in `frontend/css/input.css`. The CLI is now
+  `@tailwindcss/cli` (`npm run css:build` unchanged), and the templates use
+  `outline-hidden` instead of `outline-none`. Tailwind v4 needs Safari 16.4+,
+  Chrome 111+, Firefox 128+. Existing apps are unaffected (exact version pin);
+  to move one, run `npx @tailwindcss/upgrade` in `frontend/`.
+
 - **Breaking for `hamr dev` Stripe mock:** stripe-go v86.4.2 -> v87.2.0. The
   dev Stripe mock now speaks API version `2026-11-18.endive` (release train
   dahlia -> endive). `webhook.ConstructEvent` rejects events from a different

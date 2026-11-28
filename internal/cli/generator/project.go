@@ -347,7 +347,6 @@ func buildProjectFileList(cfg *ProjectConfig) []templateFile {
 	// Tailwind files.
 	if cfg.CSS == "tailwind" {
 		files = append(files,
-			templateFile{"templates/new/root/tailwind.config.js.tmpl", "frontend/tailwind.config.js"},
 			templateFile{"templates/new/root/package.json.tmpl", "frontend/package.json"},
 			templateFile{"templates/new/css/input.css.tmpl", "frontend/css/input.css"},
 		)

@@ -537,7 +537,7 @@ Prefer using variables over hard-coded values.
 
 ## CSS
 
-Tailwind CSS — classes directly in templ components. Config in `frontend/tailwind.config.js`.
+Tailwind CSS — classes directly in templ components. Config is CSS-first (Tailwind v4): the palette (`@theme`), content paths (`@source`) and dark variant live in `frontend/css/input.css`; there is no tailwind.config.js. Needs Safari 16.4+, Chrome 111+, Firefox 128+.
 
 ```bash
 make install     # installs npm deps in frontend/
@@ -548,7 +548,7 @@ make css-build   # one-shot production build
 daemon.
 
 ```
-frontend/css/input.css          Tailwind directives (@tailwind base, components, utilities)
+frontend/css/input.css          Tailwind v4 config (@import "tailwindcss", @theme, @source)
 frontend/static/css/output.css  Generated CSS (do not edit)
 frontend/dist/                  Fingerprinted output of `hamr gen static`
 ```
