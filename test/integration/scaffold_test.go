@@ -297,7 +297,10 @@ func (h *harness) composeUp() {
 	if _, err := os.Stat(filepath.Join(h.dir, "docker", "docker-compose.yaml")); errors.Is(err, os.ErrNotExist) {
 		return
 	}
-	project := "inttest-" + h.cfg.Name
+	// Unique per call: Startup and GeneratedTests share a preset name, and a
+	// shared project name makes their containers collide with a previous
+	// run's teardown ("marked for removal").
+	project := fmt.Sprintf("inttest-%s-%x", h.cfg.Name, time.Now().UnixNano())
 	h.runInProject("docker", "compose",
 		"-f", "docker/docker-compose.yaml",
 		"-p", project,
