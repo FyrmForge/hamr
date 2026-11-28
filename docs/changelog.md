@@ -198,6 +198,16 @@ the TL;DR on top of it.
   (v1.80.1, v1.12.1): sqlite requires an exact libc match. `ysmood/fetchup`
   stays at v0.2.3: v0.5.x breaks go-rod v0.116.2.
 
+### Fixed
+
+- **`hamr dev` TUI, charm v2 port regressions.** Every hamr command (even
+  `hamr version`) took ~4s and printed terminal escape garbage on a TTY,
+  because `lipgloss/v2/compat` queried the terminal background at import. The
+  TUI now asks for the background itself (light/dark palette, dark until the
+  terminal answers). Pasting into the `/` search prompt and the `:` palette
+  works again. Known v2 change: `alt+letter` no longer types into the search
+  prompt.
+
 ## [0.48.0] - 2026-11-25
 
 ### Breaking changes

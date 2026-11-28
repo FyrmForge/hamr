@@ -298,7 +298,9 @@ func (m *Model) activeSearch() *searchState {
 }
 
 // Init implements tea.Model.
-func (m *Model) Init() tea.Cmd { return nil }
+// Init asks the terminal for its background colour so the palette can follow
+// light/dark themes (no init-time terminal query, unlike lipgloss/compat).
+func (m *Model) Init() tea.Cmd { return tea.RequestBackgroundColor }
 
 // Update implements tea.Model.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -404,6 +406,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case mcpLogMsg:
 		m.appendMCPLog(msg.line)
 		return m, nil
+
+	case tea.BackgroundColorMsg:
+		applyPalette(msg.IsDark())
+		return m, nil
+
+	case tea.PasteMsg:
+		return m.handlePaste(msg.Content)
 
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
@@ -989,6 +998,33 @@ func (m *Model) handleSearchPrompt(s *searchState, msg tea.KeyPressMsg) (tea.Mod
 		}
 		m.applyLiveSearch(s)
 		return m, nil
+	}
+	return m, nil
+}
+
+// handlePaste feeds pasted text into the open search prompt or command
+// palette, applying the same filtering as typed input (control chars,
+// including newlines, are dropped). Paste is ignored otherwise.
+func (m *Model) handlePaste(content string) (tea.Model, tea.Cmd) {
+	clean := strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return -1
+		}
+		return r
+	}, content)
+	if clean == "" || m.help.active() {
+		return m, nil
+	}
+	if m.palette.active() {
+		m.palette.query += clean
+		m.palette.cursor = 0
+		return m, nil
+	}
+	if s := m.activeSearch(); s.prompting() {
+		for _, r := range clean {
+			s.appendRune(r)
+		}
+		m.applyLiveSearch(s)
 	}
 	return m, nil
 }
