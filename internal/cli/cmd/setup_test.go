@@ -280,7 +280,7 @@ func TestSetupForm_DrivenHeadlessly(t *testing.T) {
 	waitFor := func(text string) {
 		t.Helper()
 		require.Eventually(t, func() bool { return out.contains(text) },
-			30*time.Second, 5*time.Millisecond, "form never rendered %q; last view: %q", text, out.b)
+			30*time.Second, 5*time.Millisecond, "form never rendered %q; last view: %q", text, out.get())
 	}
 	waitFor("MCP bridge")
 	_, err := io.WriteString(w, "x\r\ty\r")
@@ -332,6 +332,12 @@ func (s *syncBuf) set(v string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.b = v
+}
+
+func (s *syncBuf) get() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b
 }
 
 func (s *syncBuf) contains(text string) bool {
