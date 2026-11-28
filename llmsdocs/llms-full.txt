@@ -12,7 +12,8 @@
 - **Morph swap**: hx-swap="morph" / "morph:innerHTML" (htmx extension defined in
   the scaffold's frontend/static/js/main.js, hx-ext="morph" on body, backed by
   vendored idiomorph). Updates only changed DOM nodes so focus/scroll/typed input
-  survive; use outerHTML where state must reset.
+  survive; response must be element-rooted (text-only empties/removes the target); use
+  outerHTML where state must reset.
 - **OOB swap**: HTMX out-of-band swap. Element with hx-swap-oob="true" replaces
   a matching element by ID anywhere in the DOM, independent of the main swap target.
 - **PRG pattern**: Post-Redirect-Get. POST handlers redirect with 303 to prevent

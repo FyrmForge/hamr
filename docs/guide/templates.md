@@ -196,6 +196,7 @@ New scaffolds load idiomorph and enable the `morph` htmx extension (`hx-ext="mor
 
 - `hx-swap="morph"` or `morph:outerHTML` morphs the target element and its children (the response replaces the target's own element).
 - `hx-swap="morph:innerHTML"` morphs only the target's children and keeps the target element as is.
+- The response must be element-rooted: a text-only response empties the target (`morph:innerHTML`) or removes it (`morph`), as with upstream's extension.
 - Existing swaps (`innerHTML`, `outerHTML`, ...) are unchanged; morph applies only where you ask for it.
 - Keep `outerHTML` where the state must reset, for example an Undo button or a form that should come back empty.
 - To preserve extra client state across a morph (an open `<details>`, a class set by script), pass idiomorph `callbacks` (`beforeNodeMorphed`, `beforeAttributeUpdated`, `beforeNodeRemoved`) in the `Idiomorph.morph(...)` calls in `main.js`; `main.js` has a comment at the spot.

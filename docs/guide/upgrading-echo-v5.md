@@ -99,6 +99,21 @@ http.MaxBytesReader(c.Response(), r.Body, n)    // pass the writer itself, no .W
 
 `c.Response().Header()`, `Write`, `Flush` and `WriteHeader` work as before.
 
+Middleware that reads the status after `next(c)` (logging, metrics) must
+resolve it, because `c.Response()` no longer has a `Status` field:
+
+```go
+// before
+err := next(c)
+log.Info("req", "status", c.Response().Status)
+return err
+// after
+err := next(c)
+_, status := echo.ResolveResponseStatus(c.Response(), err)
+log.Info("req", "status", status)
+return err
+```
+
 ### 7. Route registration returns `echo.RouteInfo`
 
 `e.GET(...)`, `srv.GET(...)` and friends return `echo.RouteInfo` (a value),
@@ -149,6 +164,17 @@ name string, data any) error`, `Bind(c *echo.Context, target any) error`,
 ```sh
 go build ./... && go vet ./... && go test ./...   # or: make ai
 ```
+
+Refresh the AI files the app carries; they still describe echo v4 and go
+stale otherwise. `hamr add skill <claude|codex|opencode> --force` rewrites the
+installed skills. `docs/llms.txt` and `docs/llms-full.txt` are copied once at
+scaffold time and have no regenerate command: copy `llmsdocs/llms.txt` and
+`llmsdocs/llms-full.txt` from the hamr repo (at the version you upgraded to)
+over them, or use `hamr ai upgrade` to see what changed.
+
+Testing against an unreleased hamr: `go mod edit -replace
+github.com/FyrmForge/hamr=/path/to/hamr`, and remove it again
+(`go mod edit -dropreplace github.com/FyrmForge/hamr`) before committing.
 
 Check by hand: login and a CSRF-protected form post, a rate-limited route,
 an unknown URL (error page), and `curl -I` on a page.

@@ -27,6 +27,21 @@ the TL;DR on top of it.
   follow. Full checklist with before/after snippets, a sed one-liner and the
   exported-signature list: [Upgrading to Echo v5](guide/upgrading-echo-v5.md).
 
+- **Breaking for `hamr dev` Stripe mock:** stripe-go v86.4.2 -> v87.2.0. The
+  dev Stripe mock now speaks API version `2026-11-18.endive` (release train
+  dahlia -> endive). Webhook signatures still verify, but
+  `webhook.ConstructEvent` rejects events whose API version is from a
+  different train, so apps still on stripe-go v86 fail that version check
+  under `hamr dev` until they upgrade (stopgap:
+  `webhook.ConstructEventWithOptions(payload, header, secret,
+  webhook.ConstructEventOptions{IgnoreAPIVersionMismatch: true})`). Scaffolds
+  pin v87. Upgrade: `go get github.com/stripe/stripe-go/v87@latest`, rewrite
+  imports `stripe-go/v86` -> `stripe-go/v87`, remove `Configurations` from
+  `V2CoreAccountLinkCreateUseCaseAccountOnboardingParams`, and replace
+  `PaymentMethodTypes` on `CheckoutSessionParams` with
+  `AllowedPaymentMethodTypes` if you use it (decimal fields are now
+  `shopspring/decimal`), then `go mod tidy`. Needs Go 1.24+.
+
 ### Migration guide (echo v5)
 
 1. `go get github.com/FyrmForge/hamr@latest github.com/labstack/echo/v5@v5.4.7`,
@@ -44,7 +59,9 @@ the TL;DR on top of it.
    assertion.
 6. `c.Response().Status/.Committed/.Writer` → `echo.UnwrapResponse(c.Response())`
    or `echo.ResolveResponseStatus(c.Response(), err)`; `http.MaxBytesReader`
-   takes `c.Response()` directly.
+   takes `c.Response()` directly. A logging middleware that read
+   `c.Response().Status` after `next(c)` becomes
+   `_, status := echo.ResolveResponseStatus(c.Response(), err)`.
 7. `*echo.Route` return values → `echo.RouteInfo`.
 8. Tests: `c.SetParamNames/SetParamValues` → `c.SetPathValues(echo.PathValues{{Name: "id", Value: "42"}})`
    (`e.NewContext(req, rec)` is unchanged).
@@ -53,6 +70,13 @@ the TL;DR on top of it.
    gone (`UnsafeAllowOriginFunc`).
 10. Verify: `make ai`, or `go build ./... && go vet ./... && go test ./...`,
     then try a login, a CSRF form post, an unknown URL and `curl -I /`.
+11. Refresh the AI files your app carries (they still describe echo v4):
+    `hamr add skill <claude|codex|opencode> --force`; copy `llmsdocs/llms.txt`
+    and `llms-full.txt` from the hamr repo over `docs/llms*.txt` (no
+    regenerate command exists; `hamr ai upgrade` shows the diff).
+12. Testing an unreleased hamr: `go mod edit -replace
+    github.com/FyrmForge/hamr=<path>`; remove it before committing
+    (`go mod edit -dropreplace github.com/FyrmForge/hamr`).
 
 ### Security
 
@@ -75,7 +99,11 @@ the TL;DR on top of it.
   keep working: their vendored alpine.min.js and layout tag are untouched,
   `hamr vendor --verify` still checks the file, and a leftover `alpine` key in
   hamr.toml is ignored. Scripts passing `--alpine` must drop it. To update
-  Alpine yourself use `hamr vendor --url ... --out frontend/static/js/alpine.min.js`.
+  Alpine yourself, first delete the `alpine` entry from `hamr.vendor.json`
+  (`hamr vendor --url` names the lock entry after the file, so the old entry
+  would keep a stale checksum and fail `hamr vendor --verify`), then run
+  `hamr vendor --url <alpine url> --out <path of your existing alpine.min.js>`
+  (older apps have `static/js/alpine.min.js`).
 
 ### Added
 
@@ -89,7 +117,9 @@ the TL;DR on top of it.
 
   **Enable in an existing app:**
 
-  1. `hamr vendor idiomorph` (or `hamr vendor --update`).
+  1. `hamr vendor idiomorph@0.8.0` (a plain `hamr vendor idiomorph` keeps the
+     locked 0.3.0 in existing apps; `hamr vendor --update` also works but
+     moves every vendored dep to hamr's built-in defaults).
   2. Add `<script src={ StaticURL("js/idiomorph.min.js") }></script>` after
      the htmx script in the layout.
   3. Paste the extension into `frontend/static/js/main.js`:
@@ -147,18 +177,6 @@ the TL;DR on top of it.
   `outline-hidden` instead of `outline-none`. Tailwind v4 needs Safari 16.4+,
   Chrome 111+, Firefox 128+. Existing apps are unaffected (exact version pin);
   to move one, run `npx @tailwindcss/upgrade` in `frontend/`.
-
-- **Breaking for `hamr dev` Stripe mock:** stripe-go v86.4.2 -> v87.2.0. The
-  dev Stripe mock now speaks API version `2026-11-18.endive` (release train
-  dahlia -> endive). `webhook.ConstructEvent` rejects events from a different
-  train, so apps still on stripe-go v86 get webhook signature/version errors
-  from the mock under `hamr dev` until they upgrade. Scaffolds pin v87.
-  Upgrade: `go get github.com/stripe/stripe-go/v87@latest`, rewrite imports
-  `stripe-go/v86` -> `stripe-go/v87`, remove `Configurations` from
-  `V2CoreAccountLinkCreateUseCaseAccountOnboardingParams` and
-  `PaymentMethodTypes` from `CheckoutSessionParams` if you use them
-  (decimal fields are now `shopspring/decimal`), then `go mod tidy`. Needs
-  Go 1.24+.
 
 - **templ v0.3.1100 -> v0.3.1118.** Scaffolds pin it via
   `generator.TemplVersion` (`internal/cli/generator/project.go`), so new
