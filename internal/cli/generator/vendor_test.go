@@ -362,3 +362,71 @@ func TestVendorCustom(t *testing.T) {
 	assert.Contains(t, lock.Deps, "custom.min")
 	assert.Equal(t, sha256hex("/* custom */"), lock.Deps["custom.min"].SHA256)
 }
+
+func withScaffoldPathRegistry(t *testing.T, baseURL string) {
+	t.Helper()
+	withTestRegistry(t, baseURL)
+	defaultRegistry["idiomorph"] = VendorDep{
+		Version: "0.8.0",
+		URL:     baseURL + "/idiomorph.min.js",
+		Out:     "frontend/static/js/idiomorph.min.js",
+	}
+}
+
+func TestVendorOneIn_customStaticDir(t *testing.T) {
+	ts := newTestServer()
+	defer ts.Close()
+	withScaffoldPathRegistry(t, ts.URL)
+
+	dir := t.TempDir()
+	require.NoError(t, VendorOneIn(dir, "ui/static", "idiomorph@0.8.0", false))
+	assertFileExists(t, dir, "ui/static/js/idiomorph.min.js")
+	assertFileNotExists(t, dir, "frontend/static/js/idiomorph.min.js")
+
+	lock, err := readLockFile(dir)
+	require.NoError(t, err)
+	assert.Equal(t, "ui/static/js/idiomorph.min.js", lock.Deps["idiomorph"].Out)
+}
+
+func TestVendorOneIn_defaultStaticDirUnchanged(t *testing.T) {
+	ts := newTestServer()
+	defer ts.Close()
+	withScaffoldPathRegistry(t, ts.URL)
+
+	dir := t.TempDir()
+	require.NoError(t, VendorOneIn(dir, "", "idiomorph", false))
+	assertFileExists(t, dir, "frontend/static/js/idiomorph.min.js")
+}
+
+// A dep already in the lock keeps its recorded path even when [static].dir
+// points somewhere else.
+func TestVendorOneIn_lockedPathWins(t *testing.T) {
+	ts := newTestServer()
+	defer ts.Close()
+	withScaffoldPathRegistry(t, ts.URL)
+
+	dir := t.TempDir()
+	require.NoError(t, writeLockFile(dir, &VendorLock{Deps: map[string]VendorDep{
+		"idiomorph": {Version: "0.7.0", Out: "ui/static/js/vendor/idiomorph.min.js"},
+	}}))
+	require.NoError(t, VendorOneIn(dir, "other/static", "idiomorph@0.8.0", false))
+	assertFileExists(t, dir, "ui/static/js/vendor/idiomorph.min.js")
+	assertFileNotExists(t, dir, "other/static/js/idiomorph.min.js")
+
+	lock, err := readLockFile(dir)
+	require.NoError(t, err)
+	assert.Equal(t, "0.8.0", lock.Deps["idiomorph"].Version)
+	assert.Equal(t, "ui/static/js/vendor/idiomorph.min.js", lock.Deps["idiomorph"].Out)
+}
+
+func TestVendorAllIn_customStaticDir(t *testing.T) {
+	ts := newTestServer()
+	defer ts.Close()
+	withScaffoldPathRegistry(t, ts.URL)
+	defaultRegistry["htmx"] = VendorDep{Version: "2.0.11", URL: ts.URL + "/htmx.min.js", Out: "frontend/static/js/htmx.min.js"}
+
+	dir := t.TempDir()
+	require.NoError(t, VendorAllIn(dir, "ui/static", false, nil))
+	assertFileExists(t, dir, "ui/static/js/htmx.min.js")
+	assertFileExists(t, dir, "ui/static/js/idiomorph.min.js")
+}

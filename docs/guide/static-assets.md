@@ -59,7 +59,7 @@ So every CSS change ends in a full page reload. A `reload = "css"` hot-swap rule
 
 ## JS vendoring
 
-Frontend JavaScript dependencies are vendored into `frontend/static/js/` — no npm runtime, no bundler:
+Frontend JavaScript dependencies are vendored into `js/` under the static directory (`frontend/static/` by default, or `[static].dir` from `hamr.toml`; a dep already in `hamr.vendor.json` keeps its recorded `out` path) — no npm runtime, no bundler:
 
 ```sh
 hamr vendor                     # vendor all deps at locked versions

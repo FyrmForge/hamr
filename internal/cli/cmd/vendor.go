@@ -12,7 +12,7 @@ var vendorCmd = &cobra.Command{
 	Short: "Download and checksum frontend JS dependencies",
 	Long: `Vendor frontend JavaScript dependencies (htmx, idiomorph) from CDN.
 
-Downloads files to frontend/static/js/ and records checksums in hamr.vendor.json.
+Downloads files to <[static].dir from hamr.toml, default frontend/static>/js/ and records checksums in hamr.vendor.json.
 
 Examples:
   hamr vendor                          # vendor all deps at default/locked versions
@@ -51,14 +51,14 @@ Examples:
 
 		if len(args) == 1 {
 			name := args[0]
-			if err := generator.VendorOne(dir, name, update); err != nil {
+			if err := generator.VendorOneIn(dir, staticDirFromConfig(""), name, update); err != nil {
 				return err
 			}
 			fmt.Printf("Vendored %s\n", name)
 			return nil
 		}
 
-		if err := generator.VendorAll(dir, update, nil); err != nil {
+		if err := generator.VendorAllIn(dir, staticDirFromConfig(""), update, nil); err != nil {
 			return err
 		}
 		fmt.Println("All dependencies vendored.")

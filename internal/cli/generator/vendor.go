@@ -43,10 +43,19 @@ var defaultRegistry = map[string]VendorDep{
 
 const lockFileName = "hamr.vendor.json"
 
+// defaultStaticDir is where the scaffold keeps static assets.
+const defaultStaticDir = "frontend/static"
+
 // VendorAll downloads the selected registry dependencies into dir.
 // When deps is nil or empty, all registry deps are vendored.
 // If update is true, it re-downloads even if the lock file already has the dep.
 func VendorAll(dir string, update bool, deps []string) error {
+	return VendorAllIn(dir, "", update, deps)
+}
+
+// VendorAllIn is VendorAll with the static directory (hamr.toml [static].dir)
+// that new deps are written under; "" keeps the scaffold default.
+func VendorAllIn(dir, staticDir string, update bool, deps []string) error {
 	lock, err := readLockFile(dir)
 	if err != nil {
 		return err
@@ -65,6 +74,7 @@ func VendorAll(dir string, update bool, deps []string) error {
 		if !ok {
 			return fmt.Errorf("unknown dependency %q (known: %s)", name, knownDeps())
 		}
+		reg.Out = inStaticDir(reg.Out, staticDir)
 		if err := vendorDep(dir, name, reg.Version, reg, lock, update, false); err != nil {
 			return fmt.Errorf("vendor %s: %w", name, err)
 		}
@@ -76,6 +86,12 @@ func VendorAll(dir string, update bool, deps []string) error {
 // VendorOne downloads a single dependency by name. The name may include a
 // version suffix like "htmx@2.0.11".
 func VendorOne(dir, nameArg string, update bool) error {
+	return VendorOneIn(dir, "", nameArg, update)
+}
+
+// VendorOneIn is VendorOne with the static directory new deps are written
+// under; a dep already in the lock file keeps its recorded path regardless.
+func VendorOneIn(dir, staticDir, nameArg string, update bool) error {
 	name, version := parseNameVersion(nameArg)
 
 	reg, ok := defaultRegistry[name]
@@ -87,6 +103,7 @@ func VendorOne(dir, nameArg string, update bool) error {
 	if explicit {
 		reg.Version = version
 	}
+	reg.Out = inStaticDir(reg.Out, staticDir)
 
 	lock, err := readLockFile(dir)
 	if err != nil {
@@ -98,6 +115,16 @@ func VendorOne(dir, nameArg string, update bool) error {
 	}
 
 	return writeLockFile(dir, lock)
+}
+
+// inStaticDir moves a registry output path from the scaffold's default static
+// directory to staticDir ("" = keep the default).
+func inStaticDir(out, staticDir string) string {
+	rest, ok := strings.CutPrefix(out, defaultStaticDir+"/")
+	if staticDir == "" || !ok {
+		return out
+	}
+	return filepath.ToSlash(filepath.Join(staticDir, rest))
 }
 
 // VendorVerify checks that all locked dependencies exist on disk and match

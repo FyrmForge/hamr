@@ -219,7 +219,7 @@ The scaffolded `Makefile` wires this into `make build` and `make test` when loca
 
 ## hamr vendor [dep[@version]]
 
-Download and checksum frontend JS dependencies into `frontend/static/js/`, tracking versions/hashes in `hamr.vendor.json`.
+Download and checksum frontend JS dependencies into `js/` under `[static].dir` (default `frontend/static/`; deps already locked keep their recorded path), tracking versions/hashes in `hamr.vendor.json`.
 
 ```bash
 hamr vendor                        # all deps at pinned versions
