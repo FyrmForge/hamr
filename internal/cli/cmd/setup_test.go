@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -251,42 +252,92 @@ func TestWriteAgentMCPSection_SkipsMissingFile(t *testing.T) {
 
 // Drives the first form group headlessly — huh reads scripted keystrokes and
 // renders into a discard writer — so the form itself is exercised without a TTY.
-// Keys: toggle the first agent, tab to the confirm and accept it. The trailing
-// input EOF ends the form, leaving later groups at their defaults.
-//
-// Deliberately stops at the first group. huh advances between groups with
-// tea.Sequence, which the bubbletea runtime resolves asynchronously while the
-// input reader keeps feeding keys, so a keystroke aimed at a later group can
-// land on the finished one and be swallowed. Driving a second group from here
-// is a coin flip; the access selects are covered field-by-field below instead.
+// Keys: toggle the first agent, tab to the confirm and accept it, then Enter
+// through the remaining groups until the form completes. Input is gated on what
+// the form has rendered, never on timing, so the run is deterministic.
 func TestSetupForm_DrivenHeadlessly(t *testing.T) {
 	c := &setupChoices{Access: map[string]string{}}
 	for _, area := range devserver.MCPAreaNames() {
 		c.Access[area] = "deny"
 	}
 
-	// Group one is driven; the trailing Enters just accept defaults through the
-	// remaining groups so the form completes and Run returns. Input EOF alone
-	// does not end a form — it would sit there forever.
-	keys := "x\r\ty\r" + strings.Repeat("\r", 40)
-	form := newSetupForm(t.TempDir(), c).
-		WithInput(strings.NewReader(keys)).
-		WithOutput(io.Discard)
+	// Input is gated on the rendered output: group one's keys go in only once
+	// its title is on screen, and the Enters that accept the remaining groups
+	// only once group two is showing. Nothing is sent to a form that has not
+	// started reading, so no keypress can be swallowed.
+	out := &syncBuf{}
+	in, w := io.Pipe()
+	defer w.Close()
+	form := newSetupForm(t.TempDir(), c)
+	form.SubmitCmd = tea.Quit
+	form.CancelCmd = tea.Interrupt
+	prog := tea.NewProgram(viewRecorder{form: form, out: out},
+		tea.WithInput(in), tea.WithOutput(io.Discard), tea.WithWindowSize(100, 40))
 
 	done := make(chan error, 1)
-	go func() { done <- form.Run() }()
-	select {
-	case err := <-done:
-		require.NoError(t, err)
-	case <-time.After(30 * time.Second):
-		// A dropped Enter can leave the form waiting on input that will never
-		// come. Fail rather than hang the whole package until the go test
-		// timeout kills it.
-		t.Fatal("form never completed — a keystroke was dropped before the last group")
-	}
+	go func() { _, err := prog.Run(); done <- err }()
 
-	assert.Equal(t, []string{"claude"}, c.Agents, "x toggled the first agent")
-	assert.True(t, c.Enabled, "y accepted the gateway confirm")
+	waitFor := func(text string) {
+		t.Helper()
+		require.Eventually(t, func() bool { return out.contains(text) },
+			30*time.Second, 5*time.Millisecond, "form never rendered %q; last view: %q", text, out.b)
+	}
+	waitFor("MCP bridge")
+	_, err := io.WriteString(w, "x\r\ty\r")
+	require.NoError(t, err)
+	waitFor("Tool permissions")
+
+	// Enters on the later groups just accept defaults until Run returns; the
+	// loop stops as soon as it does, so the count is not load-bearing.
+	for {
+		select {
+		case err := <-done:
+			require.NoError(t, err)
+			assert.Equal(t, []string{"claude"}, c.Agents, "x toggled the first agent")
+			assert.True(t, c.Enabled, "y accepted the gateway confirm")
+			return
+		case <-time.After(20 * time.Millisecond):
+			go func() { _, _ = io.WriteString(w, "\r") }()
+		}
+	}
+}
+
+// viewRecorder hosts the form in a tea program the way Form.Run does, and
+// records each rendered view so the test can wait on it.
+type viewRecorder struct {
+	form *huh.Form
+	out  *syncBuf
+}
+
+func (r viewRecorder) Init() tea.Cmd { return r.form.Init() }
+
+func (r viewRecorder) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	_, cmd := r.form.Update(msg)
+	return r, cmd
+}
+
+func (r viewRecorder) View() tea.View {
+	v := r.form.View()
+	r.out.set(v)
+	return tea.NewView(v)
+}
+
+// syncBuf holds the form's latest rendered view for the test to poll.
+type syncBuf struct {
+	mu sync.Mutex
+	b  string
+}
+
+func (s *syncBuf) set(v string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.b = v
+}
+
+func (s *syncBuf) contains(text string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return strings.Contains(s.b, text)
 }
 
 // pressDown sends one Down keypress to a form field, the way a user moving
