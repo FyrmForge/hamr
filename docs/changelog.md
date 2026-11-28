@@ -9,6 +9,8 @@ the TL;DR on top of it.
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-11-28
+
 ### Breaking changes
 
 - **echo v4 → v5 (v5.4.7).** hamr exposes Echo's types, so every app handler,
@@ -104,20 +106,6 @@ the TL;DR on top of it.
   vulnerabilities. Moved with it: x/crypto v0.58.0 -> v0.59.0, x/sync v0.24.0
   -> v0.25.0, x/term v0.47.0 -> v0.48.0, x/text v0.43.0 -> v0.44.0, x/sys
   v0.49.0 -> v0.50.0.
-
-### Removed
-
-- **Alpine.js support removed**: the `hamr new --alpine` flag and wizard
-  prompt, the `alpine` entry in `hamr vendor`, the `[options].alpine`
-  hamr.toml key and the Alpine sections of the `hamr` skill. Existing apps
-  keep working: their vendored alpine.min.js and layout tag are untouched,
-  `hamr vendor --verify` still checks the file, and a leftover `alpine` key in
-  hamr.toml is ignored. Scripts passing `--alpine` must drop it. To update
-  Alpine yourself, first delete the `alpine` entry from `hamr.vendor.json`
-  (`hamr vendor --url` names the lock entry after the file, so the old entry
-  would keep a stale checksum and fail `hamr vendor --verify`), then run
-  `hamr vendor --url <alpine url> --out <path of your existing alpine.min.js>`
-  (older apps have `static/js/alpine.min.js`).
 
 ### Added
 
@@ -262,6 +250,20 @@ the TL;DR on top of it.
   terminal answers). Pasting into the `/` search prompt and the `:` palette
   works again. Known v2 change: `alt+letter` no longer types into the search
   prompt.
+
+### Removed
+
+- **Alpine.js support removed**: the `hamr new --alpine` flag and wizard
+  prompt, the `alpine` entry in `hamr vendor`, the `[options].alpine`
+  hamr.toml key and the Alpine sections of the `hamr` skill. Existing apps
+  keep working: their vendored alpine.min.js and layout tag are untouched,
+  `hamr vendor --verify` still checks the file, and a leftover `alpine` key in
+  hamr.toml is ignored. Scripts passing `--alpine` must drop it. To update
+  Alpine yourself, first delete the `alpine` entry from `hamr.vendor.json`
+  (`hamr vendor --url` names the lock entry after the file, so the old entry
+  would keep a stale checksum and fail `hamr vendor --verify`), then run
+  `hamr vendor --url <alpine url> --out <path of your existing alpine.min.js>`
+  (older apps have `static/js/alpine.min.js`).
 
 ## [0.48.0] - 2026-11-25
 
