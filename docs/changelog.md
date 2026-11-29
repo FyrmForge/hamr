@@ -9,7 +9,7 @@ the TL;DR on top of it.
 
 ## [Unreleased]
 
-## [0.49.0] - 2026-11-28
+## [0.49.0] - 2026-11-29
 
 ### Breaking changes
 
