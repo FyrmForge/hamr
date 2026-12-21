@@ -179,6 +179,7 @@ type StripeConfig struct {
 	ThinWebhookURL        string   `toml:"thin_webhook_url"`         // optional; empty = thin events are not delivered
 	ConnectWebhookURL     string   `toml:"connect_webhook_url"`      // optional; connected-account events. Empty = WebhookURL
 	ThinConnectWebhookURL string   `toml:"thin_connect_webhook_url"` // optional; connected-account thin events. Empty = ThinWebhookURL
+	ListenLatest          bool     `toml:"listen_latest"`            // request the latest Stripe API version in listen mode
 	ThinEvents            []string `toml:"thin_events"`              // thin events `stripe listen` forwards; default ResolvedThinEvents
 	WebhookSecret         string   `toml:"webhook_secret"`           // mock mode signing secret; required unless off
 	Persist               *bool    `toml:"persist"`                  // mock only; default true

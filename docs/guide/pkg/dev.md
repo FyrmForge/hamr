@@ -59,7 +59,7 @@ The proxy sits between your browser and your app:
 ```
 Browser :3000  →  hamr proxy  →  App :8080
                       ↓
-               SSE /__hamr/reload
+               WebSocket /__hamr/reload (SSE fallback)
 ```
 
 All HTML responses get a `<script src="/__hamr/client.js">` tag injected before `</body>`
@@ -356,7 +356,7 @@ Wire format is JSON `{level, msg, src?}` per frame, batched client-side every ~1
 
 Browser-engine warnings printed directly to DevTools (deprecation notices, mixed-content warnings, autoplay blocked, the formatted "Failed to load resource" lines) and `fetch`/`XHR` network errors aren't observable from page JS, so they aren't captured.
 
-Set `hamr_console_capture = false` to disable the entire transport: the server doesn't mount the WS endpoint, the JS reads the flag from the SSE config payload and skips the console patch, the error/rejection/CSP listeners, and the WS connection. Default `true`. Toggling this while a tab is open only takes effect on the next reload — a browser that already started capture keeps reconnect-backoff'ing against the removed endpoint until you refresh.
+Set `hamr_console_capture = false` to disable the entire transport: the server doesn't mount the WS endpoint, the JS reads the flag from the reload config payload and skips the console patch, the error/rejection/CSP listeners, and the WS connection. Default `true`. Toggling this while a tab is open only takes effect on the next reload — a browser that already started capture keeps reconnect-backoff'ing against the removed endpoint until you refresh.
 
 Independently, set `hamr_console_filter = true` to drop frames whose message *contains* `[hamr]` anywhere in the text — the reload script's own logs (`[hamr] page swapped`, `[hamr] CSS reloaded`, etc.). Substring match is intentional; if app code legitimately logs the literal string `[hamr]` it will be dropped too. Default `false` keeps them; the duplication during normal use is mild and the visibility when hamr's own JS misbehaves is high-value.
 

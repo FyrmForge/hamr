@@ -1,4 +1,4 @@
-// hamr dev — SSE-based live reload client.
+// hamr dev — live reload client.
 // Injected into HTML responses by the dev proxy.
 
 (function() {
@@ -7,7 +7,6 @@
     var MIN_DELAY = 1000;
     var MAX_DELAY = 30000;
     var delay = MIN_DELAY;
-    var source = null;
 
     // --- State ---
 
@@ -656,12 +655,12 @@
         }
 
         // Wire up dark-filter toggle. The state is owned by the hamr dev
-        // process: POST the flip and let the "dark_filter" SSE event apply it,
+        // process: POST the flip and let the "dark_filter" event apply it,
         // so every open tab stays in sync.
         var darkToggle = panel.querySelector(".hp-dark-toggle");
         if (darkToggle) {
             darkToggle.addEventListener("change", function() {
-                darkToggle.checked = darkOn;  // SSE decides, not the click
+                darkToggle.checked = darkOn;  // The server decides, not the click
                 fetch("/__hamr/dark", {method: "POST"})
                     .catch(function(err) { console.warn("[hamr] dark filter toggle failed", err); });
             });
@@ -1221,13 +1220,36 @@
         container.innerHTML = html;
     }
 
-    // --- SSE Connection ---
-
-    function connect() {
+    // A long-lived EventSource takes one of the browser's HTTP/1.1
+    // connections per tab. Prefer WebSocket and keep SSE for blocked upgrades.
+    function connect(useSSE) {
         ensureWidget();
         setState("disconnected");
 
-        source = new EventSource("/__hamr/reload");
+        var source;
+        if (!useSSE) {
+            var scheme = location.protocol === "https:" ? "wss:" : "ws:";
+            try {
+                source = new WebSocket(scheme + "//" + location.host + "/__hamr/reload");
+            } catch (err) {
+                useSSE = true;
+            }
+        }
+        if (useSSE) {
+            source = new EventSource("/__hamr/reload");
+            source.onerror = disconnected;
+        } else {
+            var opened = false;
+            source.onopen = function() { opened = true; };
+            source.onmessage = function(e) {
+                var event = JSON.parse(e.data);
+                source.dispatchEvent(new MessageEvent(event.Type, {data: event.Data}));
+            };
+            source.onclose = function() {
+                if (!opened) connect(true);
+                else disconnected();
+            };
+        }
 
         source.addEventListener("connected", function() {
             delay = MIN_DELAY;
@@ -1376,21 +1398,16 @@
 
         source.addEventListener("shutdown", function() {
             console.log("[hamr] dev server shutting down, will reconnect when available");
-            if (source) {
-                source.close();
-                source = null;
-            }
-            setState("disconnected");
             delay = MIN_DELAY;
-            reconnect();
+            disconnected();
         });
 
-        source.onerror = function() {
+        function disconnected() {
+            source.onclose = source.onerror = null;
             source.close();
-            source = null;
             setState("disconnected");
             reconnect();
-        };
+        }
     }
 
     function reconnect() {
@@ -1460,7 +1477,7 @@
     // WebSocket so the dev server logs them as [site:console] entries
     // alongside its own backend output.
     //
-    // Gated by SSE config: the SSE "config" event carries a console_capture
+    // Gated by reload config: the "config" event carries a console_capture
     // flag (driven by [dev].hamr_console_capture in hamr.toml, default true).
     // Until the first config event arrives capture is dormant — no console
     // wrapping, no listeners, no WS. When the flag is false the init never

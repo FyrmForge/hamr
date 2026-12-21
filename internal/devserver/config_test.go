@@ -831,6 +831,7 @@ target = ":8080"
 
 [dev.stripe]
 mode = "mock"
+listen_latest = true
 webhook_url = "http://localhost:8080/api/webhooks/stripe"
 webhook_secret = "whsec_dev_local"
 
@@ -842,6 +843,7 @@ cmd = "echo"
 	cfg, err := LoadConfig(path)
 	require.NoError(t, err)
 	assert.Equal(t, StripeModeMock, cfg.Dev.Stripe.ResolvedMode())
+	assert.True(t, cfg.Dev.Stripe.ListenLatest)
 	assert.Len(t, cfg.Dev.Stripe.ResolvedThinEvents(), 2)
 	assert.Equal(t, "http://localhost:8080/api/webhooks/stripe", cfg.Dev.Stripe.WebhookURL)
 	assert.Equal(t, "whsec_dev_local", cfg.Dev.Stripe.WebhookSecret)

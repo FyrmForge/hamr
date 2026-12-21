@@ -1,12 +1,18 @@
 package devserver
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
 )
 
 // SSEEvent is a server-sent event.
@@ -187,9 +193,31 @@ func NewSSEBroker(rules []WatchRule, daemons []Daemon, dockerCompose []DockerCom
 	return b
 }
 
-// Handler returns an http.HandlerFunc that serves SSE connections.
+// Handler serves reload events over WebSocket or, for clients without
+// upgrade support, SSE. Both transports use the same tunnel redaction.
 func (b *SSEBroker) Handler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		tunneled := isTunnelRequest(r)
+		if strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
+			conn, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				return
+			}
+			defer conn.CloseNow() //nolint:errcheck
+			ctx := conn.CloseRead(r.Context())
+			b.streamReload(ctx, tunneled, func(events ...SSEEvent) error {
+				writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+				defer cancel()
+				for _, evt := range events {
+					if err := wsjson.Write(writeCtx, conn, evt); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
+			return
+		}
+
 		flusher, ok := w.(http.Flusher)
 		if !ok {
 			http.Error(w, "streaming not supported", http.StatusInternalServerError)
@@ -201,40 +229,48 @@ func (b *SSEBroker) Handler() http.HandlerFunc {
 		w.Header().Set("Connection", "keep-alive")
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 
-		ch, unsubscribe := b.Subscribe()
-		defer unsubscribe()
+		b.streamReload(r.Context(), tunneled, func(events ...SSEEvent) error {
+			for _, evt := range events {
+				if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", evt.Type, evt.Data); err != nil {
+					return err
+				}
+			}
+			flusher.Flush()
+			return nil
+		})
+	}
+}
 
-		tunneled := isTunnelRequest(r)
-		configJSON := b.configJSON
-		if tunneled {
-			configJSON = b.tunnelConfigJSON
-		}
+func (b *SSEBroker) streamReload(ctx context.Context, tunneled bool, send func(...SSEEvent) error) {
+	ch, unsubscribe := b.Subscribe()
+	defer unsubscribe()
 
-		// Send initial connected event, followed by config.
-		_, _ = fmt.Fprintf(w, "event: connected\ndata: ok\n\n")
-		_, _ = fmt.Fprintf(w, "event: config\ndata: %s\n\n", configJSON)
-		// Only sent when on: the client defaults to off, so the common case
-		// costs no frame.
-		if b.darkFilter.Load() {
-			_, _ = fmt.Fprintf(w, "event: dark_filter\ndata: on\n\n")
-		}
-		flusher.Flush()
-
-		for {
-			select {
-			case <-r.Context().Done():
+	config := b.configJSON
+	if tunneled {
+		config = b.tunnelConfigJSON
+	}
+	initial := []SSEEvent{{"connected", "ok"}, {"config", config}}
+	if b.darkFilter.Load() {
+		initial = append(initial, SSEEvent{EvDarkFilter, "on"})
+	}
+	if send(initial...) != nil {
+		return
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case evt, ok := <-ch:
+			if !ok {
 				return
-			case evt, ok := <-ch:
-				if !ok {
-					return
+			}
+			if tunneled {
+				if evt, ok = redactForTunnel(evt); !ok {
+					continue
 				}
-				if tunneled {
-					if evt, ok = redactForTunnel(evt); !ok {
-						continue
-					}
-				}
-				_, _ = fmt.Fprintf(w, "event: %s\ndata: %s\n\n", evt.Type, evt.Data)
-				flusher.Flush()
+			}
+			if send(evt) != nil {
+				return
 			}
 		}
 	}

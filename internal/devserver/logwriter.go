@@ -16,6 +16,7 @@ type logWriter struct {
 	buf     *LogBuffer
 	broker  *SSEBroker
 	partial bytes.Buffer
+	onLine  func(string)
 }
 
 func newLogWriter(rule, color string, buf *LogBuffer, broker *SSEBroker) *logWriter {
@@ -35,8 +36,7 @@ func (lw *logWriter) Write(p []byte) (int, error) {
 		}
 		// Trim the trailing newline for clean storage.
 		text := string(bytes.TrimRight(line, "\n"))
-		lw.buf.Append(LogLine{Rule: lw.rule, Text: text, Color: lw.color})
-		lw.broker.Broadcast(outputEvent(lw.rule, text, lw.color))
+		lw.emit(text)
 	}
 	return len(p), nil
 }
@@ -50,6 +50,13 @@ func (lw *logWriter) Flush() {
 	}
 	text := lw.partial.String()
 	lw.partial.Reset()
+	lw.emit(text)
+}
+
+func (lw *logWriter) emit(text string) {
+	if lw.onLine != nil {
+		lw.onLine(text)
+	}
 	lw.buf.Append(LogLine{Rule: lw.rule, Text: text, Color: lw.color})
 	lw.broker.Broadcast(outputEvent(lw.rule, text, lw.color))
 }

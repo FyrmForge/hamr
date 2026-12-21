@@ -276,6 +276,12 @@ version of this list into `AGENTS.md` and `CLAUDE.md`.
   or cancels one. `stripe.mode` switches between the mock and `stripe
   listen`; the others error in listen mode (`dev.info` shows which is
   running).
+  For snapshot webhook version errors, compare the received and expected API
+  release trains in the app log. If Stripe's latest matches the SDK, set
+  `listen_latest = true` under `[dev.stripe]` in `.pref.hamr.toml` and restart
+  `hamr dev`. This passes `--latest` without pinning a version. The default
+  (`false`) uses the sandbox account version. If neither matches, align the
+  SDK and sandbox versions.
 - `dev.info` — running rules, ports (including walked ones), versions.
 - `dev.restart` (at `dev = "write"`) — re-runs the dev server's whole startup
   lifecycle in place: docker compose, port resolution, `.env` injection, builds,

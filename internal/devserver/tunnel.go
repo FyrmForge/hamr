@@ -404,7 +404,7 @@ func startChild(ctx context.Context, pm *ProcessManager, name string, argv, env 
 	found := make(chan string, 1)
 	scan := &urlScanner{re: re, found: found}
 	var flush func()
-	cmd.Stdout, cmd.Stderr, flush = pm.outputWriters(name, nextColor(), append([]io.Writer{tail, scan}, watch...)...)
+	cmd.Stdout, cmd.Stderr, flush = pm.outputWriters(name, nextColor(), nil, append([]io.Writer{tail, scan}, watch...)...)
 
 	if err := cmd.Start(); err != nil {
 		return nil, "", fmt.Errorf("start %s: %w", argv[0], err)

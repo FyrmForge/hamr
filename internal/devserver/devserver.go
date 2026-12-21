@@ -620,6 +620,7 @@ func (r *Runner) Run(ctx context.Context) error {
 				ctx: runCtx, cfg: r.cfg, ep: ep, mock: stripeMock, pm: pm,
 				env: envLayers, logger: stripeLogger, broker: broker, dotenv: ".env",
 			}
+			pm.onRunLine = r.stripe.checkVersion
 			stripeLogger.Info("stripe enabled",
 				"mode", sc.ResolvedMode(),
 				"api", r.cfg.Proxy.Listen+"/v1/*",

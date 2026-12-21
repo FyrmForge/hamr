@@ -22,7 +22,7 @@ Your browser connects to the proxy (`localhost:3000`), which forwards to your ap
 ```text
 Browser :3000  →  hamr proxy  →  App :8080
                       ↓
-               SSE /__hamr/reload  (Server-Sent Events)
+               WebSocket /__hamr/reload  (SSE fallback)
 ```
 
 ### Flags

@@ -36,7 +36,7 @@
   `internal/db/models.go` only registers them for auto-migration. Never put a
   `default:` tag on a field whose zero value matters (a `bool`, a counter):
   GORM omits zero values from the INSERT when a default is declared.
-- **hamr dev**: Dev server with file watching, auto-rebuild, and live reload. On the local listener `/__hamr/*` answers only for Host `localhost`, `*.localhost` or an IP literal (403 otherwise; DNS-rebinding guard, `loopbackOnlyHamr` in `internal/devserver/proxy.go`); the tunnel listener is unaffected. Any file event on a watched path reruns its `[[dev.watch]]` rule, including timestamp-only ones (`touch .env` restarts the app) but not a bare `chmod`/`chown`.
+- **hamr dev**: Dev server with file watching, auto-rebuild, and live reload. The browser connects to `/__hamr/reload` over WebSocket with SSE fallback and reconnects when the proxy restarts. On the local listener `/__hamr/*` answers only for Host `localhost`, `*.localhost` or an IP literal (403 otherwise; DNS-rebinding guard, `loopbackOnlyHamr` in `internal/devserver/proxy.go`); the tunnel listener is unaffected. Any file event on a watched path reruns its `[[dev.watch]]` rule, including timestamp-only ones (`touch .env` restarts the app) but not a bare `chmod`/`chown`.
   `--headless` (automatic when stdout is not a terminal) skips the TUI and
   streams every line — hamr, rules, daemons, docker logs — to stdout, for
   agents/CI running `hamr dev --headless > dev.log &`; no hotkeys, stop
@@ -3050,6 +3050,7 @@ webhook_url              = "http://localhost:8080/api/webhooks/stripe"      # re
 thin_webhook_url         = "http://localhost:8080/api/webhooks/stripe/v2"   # optional
 connect_webhook_url      = ""                                               # optional; empty = webhook_url
 thin_connect_webhook_url = ""                                               # optional; empty = thin_webhook_url
+listen_latest            = false                                            # true adds --latest in listen mode
 thin_events              = ["v2.core.account[requirements].updated", "v2.core.account[configuration.recipient].capability_status_updated"]  # default; listen only
 webhook_secret           = "whsec_dev_..."                                  # required unless off; mock signs every event with it
 persist                  = true                                             # default; mock only
@@ -3063,6 +3064,22 @@ both live on the proxy mux); `hamr dev` refuses to start otherwise with a
 typed error. A config (or `.pref.hamr.toml`) that still sets
 `dev.stripe.enabled` fails to load: `dev.stripe.enabled was replaced by mode:
 use mode = "mock" (or "off")`.
+
+In listen mode, Stripe CLI uses the sandbox account's default API version.
+If stripe-go rejects snapshot events because the release train differs,
+hamr prints the received and expected versions once per listener session
+when the app logs the SDK error. If Stripe's latest version matches the
+app's SDK train, add this to `.pref.hamr.toml` and restart `hamr dev`.
+
+```toml
+[dev.stripe]
+listen_latest = true
+```
+
+This passes `--latest`. It cannot pin a specific version. For example,
+`2026-12-16.endive` works with an SDK expecting `2026-11-18.endive`.
+If latest moves to another train, set `listen_latest = false` if the
+account default matches, or align the SDK and sandbox versions.
 
 **Stripe listen mode.** `stripeSwitch` (`internal/devserver/stripelisten.go`)
 owns the runtime mode behind the `S` hotkey and the `stripe.mode` MCP tool

@@ -52,11 +52,15 @@ func stripeEnvLayer(mode, secret, key string) []string {
 // stripeListenArgs builds the `stripe listen` argv. Always argv, never
 // `sh -c`: thin event names carry [ ] the shell would glob. The thin
 // forwards are left out when there is no thin URL to send them to.
-func stripeListenArgs(ep WebhookEndpoint, thinEvents []string) []string {
+func stripeListenArgs(ep WebhookEndpoint, cfg StripeConfig) []string {
 	args := []string{"stripe", "listen", "--skip-update",
 		"--forward-to", ep.URL,
 		"--forward-connect-to", ep.target(false, true),
 	}
+	if cfg.ListenLatest {
+		args = append(args, "--latest")
+	}
+	thinEvents := cfg.ResolvedThinEvents()
 	if ep.ThinURL != "" && len(thinEvents) > 0 {
 		args = append(args,
 			"--forward-thin-to", ep.ThinURL,
@@ -105,11 +109,12 @@ type stripeSwitch struct {
 	// is in flight; the process-exit and .env paths wait their turn.
 	switchMu sync.Mutex
 
-	mu     sync.Mutex
-	mode   string // StripeModeMock / StripeModeListen; "" until boot
-	proc   *childProc
-	key    string // STRIPE_KEY the current layer was built with
-	secret string // signing secret the current layer was built with
+	mu            sync.Mutex
+	mode          string // StripeModeMock / StripeModeListen; "" until boot
+	proc          *childProc
+	key           string // STRIPE_KEY the current layer was built with
+	warnedVersion bool   // one warning per listener session
+	secret        string // signing secret the current layer was built with
 }
 
 // Mode returns the running mode, or "" before boot.
@@ -179,7 +184,7 @@ func (s *stripeSwitch) switchTo(target string, restart bool) error {
 	var err error
 	if target == StripeModeListen {
 		if err = checkListenKey(key); err == nil {
-			argv := stripeListenArgs(s.ep, s.cfg.Dev.Stripe.ResolvedThinEvents())
+			argv := stripeListenArgs(s.ep, s.cfg.Dev.Stripe)
 			if _, lerr := exec.LookPath(argv[0]); lerr != nil {
 				err = errors.New("stripe CLI not found on PATH (install it: https://docs.stripe.com/stripe-cli)")
 			} else {
@@ -198,6 +203,7 @@ func (s *stripeSwitch) switchTo(target string, restart bool) error {
 	}
 
 	s.mu.Lock()
+	s.warnedVersion = false
 	s.mode, s.proc, s.key, s.secret = target, p, key, secret
 	s.mu.Unlock()
 	s.mock.listening.Store(target == StripeModeListen)
@@ -208,6 +214,32 @@ func (s *stripeSwitch) switchTo(target string, restart bool) error {
 		go s.watchExit(p)
 	}
 	return err
+}
+
+// The app may use a different stripe-go release than hamr. Trust the SDK's
+// actual rejection, not the version compiled into the mock.
+var stripeMismatchRE = regexp.MustCompile(`received event with API version ([0-9A-Za-z.-]+), but stripe-go [^ ]+ expects API version ([0-9A-Za-z.-]+)`)
+
+func (s *stripeSwitch) checkVersion(line string) {
+	if !strings.Contains(line, "expects API version") {
+		return
+	}
+	match := stripeMismatchRE.FindStringSubmatch(line)
+	if match == nil {
+		return
+	}
+	s.mu.Lock()
+	if s.mode != StripeModeListen || s.warnedVersion {
+		s.mu.Unlock()
+		return
+	}
+	s.warnedVersion = true
+	s.mu.Unlock()
+	hint := "set listen_latest = true under [dev.stripe] in .pref.hamr.toml and restart hamr dev if Stripe's latest version matches your SDK release train"
+	if s.cfg.Dev.Stripe.ListenLatest {
+		hint = "stripe listen already uses --latest. Set listen_latest = false and restart hamr dev if the sandbox default matches your SDK release train, or align stripe-go with Stripe's latest version"
+	}
+	s.logger.Warn("Stripe webhook API version mismatch", "received", match[1], "expected", strings.TrimSuffix(match[2], "."), "hint", hint)
 }
 
 // watchExit falls back to the mock when p exits on its own.

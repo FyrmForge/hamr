@@ -371,12 +371,19 @@ func ListenAndServeProxy(addr string, handler http.Handler) (*http.Server, net.L
 // can Close it on shutdown. The listener's lifetime is owned by the
 // caller; Close on the returned server will close the listener too.
 func serveProxy(ln net.Listener, handler http.Handler) *http.Server {
+	// Server.Close skips hijacked connections. Cancel their request contexts
+	// when this listener stops so reload WebSockets reconnect to the new proxy.
+	ctx, cancel := context.WithCancel(context.Background())
 	srv := &http.Server{
-		Handler: handler,
+		BaseContext: func(net.Listener) context.Context { return ctx },
+		Handler:     handler,
 		// Slowloris guard without capping body or long-lived (SSE) writes.
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	go func() { _ = srv.Serve(ln) }()
+	go func() {
+		defer cancel()
+		_ = srv.Serve(ln)
+	}()
 	return srv
 }

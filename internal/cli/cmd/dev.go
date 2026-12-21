@@ -24,7 +24,7 @@ var devCmd = &cobra.Command{
   - File watchers for each [[dev.watch]] rule
   - Build commands with dependency ordering
   - Long-running processes with automatic restart
-  - Reverse proxy with SSE-based live reload`,
+  - Reverse proxy with live reload`,
 	Args: cobra.NoArgs,
 	RunE: runDev,
 }

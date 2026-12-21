@@ -148,7 +148,7 @@ The `[proxy]` form is equivalent; set a value in only one of the two places
 |-----------------|-----------------|--------|------------------|-------|
 | `listen`        | `proxy_listen`  | string | `localhost:3000` | Address the proxy listens on. Loopback by default — the dev app and the `/__hamr/*` control surface are reachable only from this machine. Set `:3000` to expose on the LAN (e.g. testing from a phone). |
 | `target`        | `proxy_target`  | string | `:8080`          | Where to forward requests. Must match your app's `PORT`. |
-| `inject_reload` | `inject_reload` | bool   | `true`           | Inject the SSE live-reload script into HTML responses. |
+| `inject_reload` | `inject_reload` | bool   | `true`           | Inject the live-reload script into HTML responses. |
 
 `listen` and `target` must be `host:port` or `:port` form, or a whole-value
 env reference `$NAME` (not `${NAME}`). `$NAME` resolves from the shell env
@@ -261,7 +261,7 @@ can't be captured. `fetch`/`XHR` network errors aren't wrapped either.
 
 **Disable entirely.** Set `hamr_console_capture = false` to skip the
 whole transport: the server doesn't mount the WS endpoint, and the
-injected reload script (which reads the flag from the SSE config
+injected reload script (which reads the flag from the reload config
 payload) skips console patching, the error/rejection/CSP listeners,
 and the WS connection. Default `true`.
 
@@ -329,10 +329,27 @@ by `mode`; a config that still sets it fails to load.
 | `thin_webhook_url` | string | empty                     | Where v2 thin events (Accounts v2 changes) go, e.g. `http://localhost:8080/api/webhooks/stripe/v2`. Empty = thin events are not delivered. |
 | `connect_webhook_url` | string | empty                  | Events on a connected account. Empty = `webhook_url`. |
 | `thin_connect_webhook_url` | string | empty             | Thin events on a connected account. Empty = `thin_webhook_url`. |
+| `listen_latest` | bool | `false` | Pass `--latest` to `stripe listen`. |
 | `thin_events`    | list   | the two `v2.core.account[...]` events | Thin events `stripe listen` forwards (it has no default). |
 | `webhook_secret` | string | (required unless off)       | The mock's signing secret. Also used in listen mode if the listener can't start and hamr falls back to the mock. |
 | `persist`        | bool   | `true`                      | Mock only. Persist state across `hamr dev` restarts. |
 | `persist_path`   | string | `.hamr/stripe/state.json`   | Mock only. State file path. |
+
+In listen mode, Stripe CLI uses the sandbox account's default API version.
+If stripe-go rejects snapshot events because the release train differs,
+hamr prints the received and expected versions once per listener session
+when the app logs the SDK error. If Stripe's latest version matches the
+app's SDK train, add this to `.pref.hamr.toml` and restart `hamr dev`.
+
+```toml
+[dev.stripe]
+listen_latest = true
+```
+
+This passes `--latest`. It cannot pin a specific version. For example,
+`2026-12-16.endive` works with an SDK expecting `2026-11-18.endive`.
+If latest moves to another train, set `listen_latest = false` if the
+account default matches, or align the SDK and sandbox versions.
 
 All four URLs follow the app's port when `hamr dev` walks to a free one.
 

@@ -8,9 +8,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/stripe/stripe-go/v87/webhook"
 )
 
 // injected returns the value of key in the process manager's injected env,
@@ -55,7 +57,7 @@ func TestWebhookEndpointTarget(t *testing.T) {
 
 func TestStripeListenArgs(t *testing.T) {
 	ep := WebhookEndpoint{URL: "http://localhost:8080/wh", ThinURL: "http://localhost:8080/wh/v2", ConnectURL: "http://localhost:9090/connect"}
-	args := stripeListenArgs(ep, []string{"v2.core.account[requirements].updated", "v2.a"})
+	args := stripeListenArgs(ep, StripeConfig{ThinEvents: []string{"v2.core.account[requirements].updated", "v2.a"}})
 	assert.Equal(t, []string{"stripe", "listen", "--skip-update",
 		"--forward-to", "http://localhost:8080/wh",
 		"--forward-connect-to", "http://localhost:9090/connect",
@@ -65,7 +67,9 @@ func TestStripeListenArgs(t *testing.T) {
 	}, args)
 
 	ep.ThinURL = ""
-	assert.NotContains(t, stripeListenArgs(ep, []string{"v2.a"}), "--thin-events")
+	args = stripeListenArgs(ep, StripeConfig{ListenLatest: true})
+	assert.NotContains(t, args, "--thin-events")
+	assert.Contains(t, args, "--latest")
 }
 
 func TestCheckListenKey(t *testing.T) {
@@ -144,4 +148,68 @@ func TestStripeSwitch(t *testing.T) {
 	assert.ErrorContains(t, err, "live key")
 	assert.Equal(t, StripeModeMock, mode)
 	assert.Equal(t, "whsec_mock", injected(pm, "STRIPE_WEBHOOK_SECRET"))
+}
+
+func TestStripeVersionHint(t *testing.T) {
+	p := webhook.GenerateTestSignedPayload(&webhook.UnsignedPayload{
+		Payload: []byte(`{"object":"event","api_version":"2026-08-26.dahlia","data":{"object":{}}}`),
+		Secret:  "whsec_test",
+	})
+	_, err := webhook.ConstructEvent(p.Payload, p.Header, p.Secret)
+	require.ErrorContains(t, err, "expects API version")
+	for _, tc := range []struct {
+		mode   string
+		latest bool
+		want   string
+	}{
+		{StripeModeMock, false, ""},
+		{StripeModeListen, false, "listen_latest = true"},
+		{StripeModeListen, true, "listen_latest = false"},
+	} {
+		var out strings.Builder
+		cfg := &Config{}
+		cfg.Dev.Stripe.ListenLatest = tc.latest
+		s := &stripeSwitch{mode: tc.mode, cfg: cfg, logger: slog.New(slog.NewTextHandler(&out, nil))}
+		pm := NewProcessManager(slog.New(slog.NewTextHandler(io.Discard, nil)))
+		t.Cleanup(pm.StopAll)
+		pm.SetOutputSinks(io.Discard, io.Discard)
+		broker := NewSSEBroker(nil, nil, nil, false, false, true, false, false)
+		pm.SetLogOutput(NewLogBuffer(10), broker)
+		pm.onRunLine = s.checkVersion
+		// A build printing a test fixture must not consume the session's warning.
+		rule := &WatchRule{
+			Name: "site",
+			Cmd:  `echo "$FIXTURE"`,
+			Run:  `printf '%s\n%s' "$FIXTURE" "$FIXTURE" >&2`,
+			Env:  []string{"FIXTURE=" + err.Error()},
+		}
+		output, buildErr := pm.RunCommand(t.Context(), rule)
+		require.NoError(t, buildErr)
+		require.Contains(t, output, err.Error())
+		require.Empty(t, out.String())
+		s.checkVersion("failed to verify webhook signature")
+		require.Empty(t, out.String())
+
+		// Wait for both lines, including the partial line flushed at exit.
+		events, unsubscribe := broker.Subscribe()
+		defer unsubscribe()
+		require.NoError(t, pm.StartProcess(t.Context(), rule))
+		timeout := time.After(5 * time.Second)
+		for range 2 {
+			select {
+			case ev := <-events:
+				require.Equal(t, EvOutput, ev.Type)
+			case <-timeout:
+				t.Fatal("missing app output")
+			}
+		}
+		if tc.want == "" {
+			assert.Empty(t, out.String())
+			continue
+		}
+		assert.Contains(t, out.String(), tc.want)
+		assert.Contains(t, out.String(), "received=2026-08-26.dahlia")
+		assert.Contains(t, out.String(), "expected="+stripeAPIVersion)
+		assert.Equal(t, 1, strings.Count(out.String(), "version mismatch"))
+	}
 }

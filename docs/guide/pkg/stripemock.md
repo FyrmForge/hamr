@@ -669,6 +669,13 @@ CLI with `STRIPE_KEY` from `.env`, forwards to the same URLs, injects
 The mock's dashboards and state stay up but it stops delivering webhooks.
 See [`[dev.stripe]`](../hamr-toml.md) for the full behaviour.
 
+For snapshot webhook version errors, compare the received and expected API
+release trains in the app log. If Stripe's latest matches the SDK, set
+`listen_latest = true` under `[dev.stripe]` in `.pref.hamr.toml` and restart
+`hamr dev`. This passes `--latest` without pinning a version. The default
+(`false`) uses the sandbox account version. If neither matches, align the
+SDK and sandbox versions.
+
 ## Persistence
 
 State is persisted to a single JSON file at `.hamr/stripe/state.json`

@@ -9,6 +9,16 @@ the TL;DR on top of it.
 
 ## [Unreleased]
 
+## [0.49.1] - 2026-12-21
+
+- Live reload uses WebSocket so each tab no longer occupies an HTTP/1.1
+  connection. It reconnects after a dev server restart and falls back to
+  SSE when the browser cannot open a WebSocket.
+- Stripe listen mode accepts `[dev.stripe] listen_latest = true` to request
+  Stripe CLI's latest API version. The sandbox default remains unchanged.
+  `hamr dev` suggests a fix when the app logs a stripe-go version mismatch.
+  New webhook handlers avoid labelling every rejected event a signature failure.
+
 ## [0.49.0] - 2026-11-29
 
 ### Breaking changes

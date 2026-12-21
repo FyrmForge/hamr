@@ -106,7 +106,7 @@ func (h *handler) HandleWebhook(c *echo.Context) error {
 	sig := r.Header.Get("Stripe-Signature")
 	event, err := webhook.ConstructEvent(payload, sig, h.webhookSecret)
 	if err != nil {
-		logging.FromContext(r.Context()).Error("failed to verify webhook signature", "error", err)
+		logging.FromContext(r.Context()).Error("failed to construct Stripe webhook event", "error", err)
 		return c.NoContent(http.StatusBadRequest)
 	}
 
@@ -143,7 +143,7 @@ func (h *handler) HandleThinWebhook(c *echo.Context) error {
 
 	container, err := h.client.ParseEventNotification(payload, r.Header.Get("Stripe-Signature"), h.webhookSecretV2)
 	if err != nil {
-		log.Error("failed to verify v2 webhook signature", "error", err)
+		log.Error("failed to parse Stripe v2 webhook notification", "error", err)
 		return c.NoContent(http.StatusBadRequest)
 	}
 	n := container.GetEventNotification()

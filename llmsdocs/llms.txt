@@ -39,7 +39,7 @@
   `internal/db/models.go` only registers them for auto-migration. Never put a
   `default:` tag on a field whose zero value matters (a `bool`, a counter):
   GORM omits zero values from the INSERT when a default is declared.
-- **hamr dev**: Dev server with file watching, auto-rebuild, and live reload. Local `/__hamr/*` answers only for Host `localhost`/`*.localhost`/IP (403 otherwise; DNS-rebinding guard). Any file event on a watched path reruns its `[[dev.watch]]` rule, including timestamp-only ones (`touch .env` restarts the app) but not a bare `chmod`/`chown`.
+- **hamr dev**: Dev server with file watching, auto-rebuild, and live reload. The browser connects to `/__hamr/reload` over WebSocket with SSE fallback and reconnects when the proxy restarts. Local `/__hamr/*` answers only for Host `localhost`/`*.localhost`/IP (403 otherwise; DNS-rebinding guard). Any file event on a watched path reruns its `[[dev.watch]]` rule, including timestamp-only ones (`touch .env` restarts the app) but not a bare `chmod`/`chown`.
   `--headless` (automatic when stdout is not a terminal) skips the TUI and
   streams every line — hamr, rules, daemons, docker logs — to stdout, for
   agents/CI running `hamr dev --headless > dev.log &`; no hotkeys, stop
@@ -528,6 +528,12 @@ Local Stripe-compatible HTTP backend served on the same proxy mux as `/__hamr/*`
 - Payout outcomes: Mark paid → status=`paid` + `payout.paid` event; Mark failed → status=`failed` + populates `failure_code`/`failure_message` + `payout.failed` event
 - Race-safety: 409 Conflict on double-submit (checkout + account); 410 Gone on stale completed-session reload
 - Wired by `hamr new --stripe`: scaffolded `main.go` calls `stripe.SetBackend(...)` pointing at `HAMR_STRIPE_MOCK_URL` (auto-injected by `hamr dev` from `[proxy].listen`) when `envStripeMock` is true; refuses to start with `STRIPE_MOCK=true && !DEV_MODE` so a leftover dev flag in prod can't silently route real payments to localhost; builds `stripe.NewClient(envStripeKey)` after SetBackend and passes it to the API deps; routes `POST /api/webhooks/stripe` (`HandleWebhook`, `webhook.ConstructEvent`; stubs every snapshot event the mock fires, incl. `customer.subscription.created|updated|deleted`, `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed`, `invoice.voided`) and `POST /api/webhooks/stripe/v2` (`HandleThinWebhook`, `client.ParseEventNotification`, stubs for the two v2 account thin events); `.env` gets `STRIPE_WEBHOOK_SECRET` and `STRIPE_WEBHOOK_SECRET_V2` and `hamr.toml` gets `webhook_secret`, all the same generated `whsec_dev_<hex>`
+- For snapshot webhook version errors, compare the received and expected API
+  release trains in the app log. If Stripe's latest matches the SDK, set
+  `listen_latest = true` under `[dev.stripe]` in `.pref.hamr.toml` and restart
+  `hamr dev`. This passes `--latest` without pinning a version. The default
+  (`false`) uses the sandbox account version. If neither matches, align the
+  SDK and sandbox versions.
 - Config via `[dev.stripe]` in `hamr.toml`: `mode` (`off` default | `mock` | `listen`; `enabled` is a load error: `dev.stripe.enabled was replaced by mode`), `webhook_url`, `webhook_secret` (both required unless off; secret also used when listen falls back to mock), `thin_webhook_url` (optional), `connect_webhook_url` / `thin_connect_webhook_url` (optional; events with an `account` go there, else the plain URLs; mock and listen), `thin_events` (listen; default the two `v2.core.account[...]` events), `persist` (mock; default true), `persist_path` (default `.hamr/stripe/state.json`); every URL's port follows the app on port walk; requires `[proxy]` in both modes since both API and UI live on the proxy mux
 - Listen mode (`mode = "listen"`, `S` hotkey, `stripe.mode` MCP tool `{"mode":"mock"|"listen"}`, empty flips, returns `{"mode"}`): see `hamr dev` hotkeys; `dev.info` reports `stripe.mode` (`off`|`mock`|`listen`)
 - Persistence: single JSON file atomically rewritten on every state mutation; loaded on `hamr dev` startup; survives restart so sessions/PIs/v1+v2 accounts/transfers/refunds/payouts/balance settings/disputes/coupons/promotion codes/subscriptions/invoices and the mock clock offset (`clock_offset`) don't vanish (event log + idempotency keys are memory-only) on every config tweak (useful for LLM workflows that read prior state)

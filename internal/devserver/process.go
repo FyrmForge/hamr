@@ -107,6 +107,7 @@ type ProcessManager struct {
 	procs         map[string]*managedProc
 	logger        *slog.Logger
 	OnProcessExit func(rule string, err error, output string)
+	onRunLine     func(string) // app and daemon output only, excluding builds and helper commands
 	logBuf        *LogBuffer
 	logBroker     *SSEBroker
 	fileLog       io.Writer // rolling file logger (nil if disabled)
@@ -219,7 +220,7 @@ func (pm *ProcessManager) RunCommand(ctx context.Context, rule *WatchRule) (stri
 	}
 
 	var flush func()
-	cmd.Stdout, cmd.Stderr, flush = pm.outputWriters(displayName, color, capture)
+	cmd.Stdout, cmd.Stderr, flush = pm.outputWriters(displayName, color, nil, capture)
 
 	runErr := cmd.Run()
 	// Flush any newline-less trailing output (e.g. a crash message) before
@@ -234,7 +235,7 @@ func (pm *ProcessManager) RunCommand(ctx context.Context, rule *WatchRule) (stri
 // outputWriters builds a child process's stdout and stderr: the name-prefixed
 // terminal output, the shared log buffer when there is one, and extra (tee'd
 // to both). flush emits any trailing newline-less line; call it after Wait.
-func (pm *ProcessManager) outputWriters(name, color string, extra ...io.Writer) (stdout, stderr io.Writer, flush func()) {
+func (pm *ProcessManager) outputWriters(name, color string, onLine func(string), extra ...io.Writer) (stdout, stderr io.Writer, flush func()) {
 	stdoutDest, stderrDest := pm.prefixDests()
 	psw := newPrefixWriter(stdoutDest, name, color)
 	pse := newPrefixWriter(stderrDest, name, color)
@@ -243,6 +244,7 @@ func (pm *ProcessManager) outputWriters(name, color string, extra ...io.Writer) 
 	var lw *logWriter
 	if pm.logBuf != nil {
 		lw = newLogWriter(name, color, pm.logBuf, pm.logBroker)
+		lw.onLine = onLine
 		outs, errs = append(outs, lw), append(errs, lw)
 	}
 	flush = func() {
@@ -285,7 +287,7 @@ func (pm *ProcessManager) StartProcess(ctx context.Context, rule *WatchRule) err
 	}
 
 	var flush func()
-	cmd.Stdout, cmd.Stderr, flush = pm.outputWriters(displayName, color, capture)
+	cmd.Stdout, cmd.Stderr, flush = pm.outputWriters(displayName, color, pm.onRunLine, capture)
 
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("rule %q start failed: %w", rule.Name, err)
